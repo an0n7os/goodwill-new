@@ -43,6 +43,8 @@ export const auth = betterAuth({
     "http://172.*:*",
     "https://goodwillelectric.goodwillelectric16.workers.dev",
     "https://*.workers.dev",
+    "https://goodwillelectric.in",
+    "https://www.goodwillelectric.in",
     ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
     ...(process.env.URL ? [process.env.URL] : []),
   ],
