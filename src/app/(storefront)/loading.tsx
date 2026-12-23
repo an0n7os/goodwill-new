@@ -6,12 +6,12 @@ export default function StorefrontLoading() {
       role="status"
       aria-live="polite"
       aria-label="Loading"
-      className="w-full min-h-[65vh] flex flex-col items-center justify-center px-4 bg-paper"
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-paper px-4"
     >
-      <span className="w-8 h-8 rounded-full border-[2.5px] border-ink/10 border-t-ink animate-spin motion-reduce:animate-none" />
-      <span className="mt-3.5 text-xs font-medium tracking-[0.14em] uppercase text-slate-500">
-        Loading
-      </span>
+      <span className="w-9 h-9 rounded-full border-[2.5px] border-ink/15 border-t-ink animate-spin motion-reduce:animate-none" />
+      <p className="mt-4 text-sm font-medium tracking-wide text-ink/70">
+        Loading…
+      </p>
     </div>
   );
 }
