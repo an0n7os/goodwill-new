@@ -350,35 +350,43 @@ export default async function StorefrontHome() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 relative isolate w-full min-h-[340px] lg:min-h-0 rounded-[1.75rem] overflow-hidden border border-white/10 bg-ink-2 shadow-2xl shadow-black/50 reveal">
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 text-slate-400">
-              <MapPin size={24} className="text-gold-light" />
-              <p className="text-sm font-medium text-white">Goodwill Electrical World, Kulappully</p>
-              <a
-                href="https://maps.app.goo.gl/Zs6T2dt8EJwcDVHw9"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-semibold text-gold-light underline underline-offset-4 hover:text-white transition-colors"
-              >
-                Open location in Google Maps
-              </a>
-            </div>
-            <iframe
-              title="Goodwill Electrical World location map"
-              src="https://maps.google.com/maps?q=Goodwill+kulappully&t=&z=16&ie=UTF8&iwloc=&output=embed"
-              className="w-full h-full border-0 absolute inset-0 z-10"
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            ></iframe>
-            {/* Shop card pinned over the map */}
-            <div className="absolute left-4 right-4 bottom-4 sm:right-auto z-20 flex items-center gap-3 bg-ink/90 backdrop-blur-md border border-white/15 rounded-2xl p-3 pr-4 shadow-xl">
-              <span className="w-10 h-10 rounded-xl bg-gradient-to-b from-gold-light to-gold flex items-center justify-center flex-shrink-0">
-                <Store size={18} className="text-ink" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-white truncate">Goodwill Electrical World</div>
-                <div className="text-xs text-slate-400">Opp. Kulappully Bus Stand</div>
+          <div className="lg:col-span-7 relative reveal">
+            <div className="absolute -inset-6 bg-gradient-to-tr from-amber-500/15 via-gold/10 to-sky-500/10 blur-3xl rounded-[3rem] pointer-events-none opacity-70" />
+            <div className="relative flex flex-col h-full min-h-[380px] lg:min-h-[460px] rounded-[2rem] p-2.5 bg-white/[0.04] border border-white/15 shadow-2xl shadow-black/50 backdrop-blur-xs">
+              <div className="relative isolate flex-1 w-full min-h-[300px] rounded-[1.45rem] overflow-hidden bg-ink-2 border border-white/10">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 text-slate-400">
+                  <MapPin size={24} className="text-gold-light" />
+                  <p className="text-sm font-medium text-white">Goodwill Electrical World, Kulappully</p>
+                </div>
+                <iframe
+                  title="Goodwill Electrical World location map"
+                  src="https://maps.google.com/maps?q=Goodwill+kulappully&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                  className="w-full h-full border-0 absolute inset-0 z-10"
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                ></iframe>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 px-3 pt-3 pb-1.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-b from-gold-light to-gold flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <Store size={16} className="text-ink" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-white truncate">Goodwill Electrical World</div>
+                    <div className="text-xs text-slate-400 truncate">Opp. Kulappully Bus Stand · Shoranur</div>
+                  </div>
+                </div>
+                <a
+                  href="https://maps.app.goo.gl/Zs6T2dt8EJwcDVHw9"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.08] hover:bg-gold hover:text-ink border border-white/15 hover:border-gold text-xs font-semibold text-white transition-all whitespace-nowrap shrink-0"
+                >
+                  <span>Open Maps</span>
+                  <ArrowUpRight size={14} />
+                </a>
               </div>
             </div>
           </div>
