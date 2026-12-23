@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
 
 function WhatsAppIcon({ className = "w-6 h-6" }: { className?: string }) {
   return (
@@ -14,33 +13,28 @@ function WhatsAppIcon({ className = "w-6 h-6" }: { className?: string }) {
 
 export default function FloatingWhatsApp() {
   const pathname = usePathname();
-  const [isDismissed, setIsDismissed] = useState(false);
 
   // Hide on admin routes
   if (pathname.startsWith("/admin")) return null;
 
-  // On product detail pages, suppress the floating banner so it doesn't overlap action buttons
+  // On product detail pages, suppress the floating hover hint so it doesn't crowd action buttons
   const isProductPage = pathname.startsWith("/product/");
 
   return (
     <div
       aria-label="Direct WhatsApp Contact"
-      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-30 flex items-end flex-col gap-2 pointer-events-none"
+      className="fixed bottom-5 md:bottom-6 right-4 md:right-6 z-40 group/wa flex items-end flex-col gap-2 pointer-events-none"
     >
-      {!isDismissed && !isProductPage && (
-        <div className="pointer-events-auto hidden md:flex items-center gap-2 bg-white/95 backdrop-blur-md border border-ink/10 rounded-2xl p-2.5 pr-3 shadow-xl text-xs text-ink animate-fade-in max-w-xs">
+      {!isProductPage && (
+        <div
+          aria-hidden="true"
+          className="hidden md:flex items-center gap-2 bg-white/95 backdrop-blur-md border border-ink/10 rounded-2xl px-3.5 py-2.5 shadow-xl text-xs text-ink max-w-[260px] opacity-0 translate-y-1 transition-all duration-200 group-hover/wa:opacity-100 group-hover/wa:translate-y-0 group-focus-within/wa:opacity-100 group-focus-within/wa:translate-y-0"
+        >
           <span className="relative flex h-2 w-2 flex-shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
-          <span className="font-medium">Send material list or BOQ on WhatsApp for instant rates</span>
-          <button
-            onClick={() => setIsDismissed(true)}
-            aria-label="Dismiss hint"
-            className="text-slate-400 hover:text-ink ml-1 p-0.5 rounded transition-colors"
-          >
-            <X size={13} />
-          </button>
+          <span className="font-medium leading-snug">Send material list or BOQ on WhatsApp for instant rates</span>
         </div>
       )}
 
@@ -50,9 +44,9 @@ export default function FloatingWhatsApp() {
         rel="noopener noreferrer"
         aria-label="Chat with Goodwill Electrical World on WhatsApp"
         title="Chat with Goodwill on WhatsApp (97441 64444)"
-        className="pointer-events-auto group relative flex items-center justify-center w-12 h-12 md:w-14 md:h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-950/25 active:scale-95 transition-all hover:scale-105"
+        className="pointer-events-auto relative flex items-center justify-center w-12 h-12 md:w-14 md:h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-950/25 active:scale-95 transition-all hover:scale-105"
       >
-        <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+        <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-70"></span>
           <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-400 border-2 border-white"></span>
         </span>

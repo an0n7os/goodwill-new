@@ -159,7 +159,7 @@ export default function ProductCard({
                 href={needsOption?`/product/${product.slug}`:"/checkout"}
                 onClick={(event) => { event.stopPropagation(); if(!needsOption)addToCart(); }}
                 aria-label={`Buy ${product.name} now`}
-                className="inline-flex h-9 items-center justify-center whitespace-nowrap px-4 rounded-full border border-gold/35 bg-gold/10 text-gold-dark text-xs font-semibold hover:bg-gold/20 focus-visible:outline-ink transition-colors"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap px-4 rounded-full border border-ink bg-ink text-white text-xs font-semibold shadow-xs hover:bg-ink-2 hover:border-gold/70 hover:text-gold-light active:scale-[0.98] focus-visible:outline-gold transition-all"
               >
                 {needsOption?'Choose option':'Buy now'}
               </Link>
@@ -167,8 +167,8 @@ export default function ProductCard({
             <button
               onClick={handleAdd}
               aria-label={`Add ${product.name} to cart`}
-              className={`relative z-[2] flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ${
-                added ? "bg-emerald-600 text-white" : "bg-ink text-white hover:bg-gold hover:text-ink"
+              className={`relative z-[2] flex-shrink-0 w-9 h-9 rounded-full border flex items-center justify-center transition-all duration-300 ${
+                added ? "border-emerald-600 bg-emerald-600 text-white" : "border-ink/15 bg-white text-ink hover:border-gold hover:bg-gold/10 hover:text-gold-dark"
               }`}
             >
               {added ? <Check size={16} /> : <Plus size={16} />}

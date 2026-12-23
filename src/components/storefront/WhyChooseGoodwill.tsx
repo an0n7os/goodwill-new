@@ -82,11 +82,11 @@ export default function WhyChooseGoodwill() {
                   </div>
                 </div>
 
-                <h3 className="text-lg font-semibold tracking-tight mt-10">{item.title}</h3>
+                <h3 className="text-lg font-semibold tracking-tight mt-8 lg:mt-10">{item.title}</h3>
                 <span className="text-xs font-medium text-gold-dark mt-1">{item.badge}</span>
-                <p className="text-sm text-slate-500 leading-relaxed mt-4">{item.description}</p>
+                <p className="text-sm text-slate-500 leading-relaxed mt-3.5 mb-6">{item.description}</p>
 
-                <ul className="mt-6 pt-5 border-t border-ink/[0.06] flex flex-col gap-2.5">
+                <ul className="mt-auto pt-5 border-t border-ink/[0.06] flex flex-col gap-2.5">
                   {item.perks.map((perk) => (
                     <li key={perk} className="flex items-center gap-2.5 text-[13px] text-slate-700">
                       <Check size={14} className="text-gold-dark flex-shrink-0" strokeWidth={2.5} />
@@ -121,7 +121,26 @@ export default function WhyChooseGoodwill() {
             </a>
           </div>
 
-          <div className="relative overflow-x-auto -mx-2 sm:mx-0 rounded-2xl touch-pan-x border border-white/[0.06] p-2">
+          {/* Mobile stacked comparison cards so both values are always visible */}
+          <div className="relative sm:hidden flex flex-col gap-3">
+            {comparisons.map((row) => (
+              <div key={row.feature} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-2.5">
+                <div className="text-sm font-semibold text-white">{row.feature}</div>
+                <div className="flex items-start gap-2 text-xs text-slate-400">
+                  <X size={14} className="text-slate-500 flex-shrink-0 mt-0.5" />
+                  <span><span className="text-slate-500">Regular: </span>{row.regular}</span>
+                </div>
+                <div className="flex items-start gap-2 text-xs text-white font-medium">
+                  <span className="w-4 h-4 rounded-full bg-gold/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check size={10} className="text-gold-light" strokeWidth={3} />
+                  </span>
+                  <span><span className="text-gold-light">Goodwill: </span>{row.goodwill}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="relative hidden sm:block overflow-x-auto rounded-2xl border border-white/[0.06] p-2">
             <table className="w-full text-left text-sm min-w-[520px]">
               <thead>
                 <tr className="text-xs uppercase tracking-[0.16em] text-slate-500">

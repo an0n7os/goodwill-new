@@ -18,8 +18,8 @@ const Marquee = {
         onTouchStart={() => pauseOnInteraction && setIsPaused(true)}
         onTouchEnd={() => pauseOnInteraction && setIsPaused(false)}
       >
-        <div className="absolute left-0 top-0 bottom-0 w-20 sm:w-48 bg-gradient-to-r from-paper via-paper/80 to-transparent z-20 pointer-events-none" />
-        <div className="absolute right-0 top-0 bottom-0 w-20 sm:w-48 bg-gradient-to-l from-paper via-paper/80 to-transparent z-20 pointer-events-none" />
+        <div className="absolute left-0 top-0 bottom-0 w-12 sm:w-40 bg-gradient-to-r from-paper via-paper/85 to-transparent z-20 pointer-events-none" />
+        <div className="absolute right-0 top-0 bottom-0 w-12 sm:w-40 bg-gradient-to-l from-paper via-paper/85 to-transparent z-20 pointer-events-none" />
         {React.Children.map(children, (child) =>
           React.isValidElement(child)
             ? React.cloneElement(child as React.ReactElement<MarqueeProps>, { isPaused })
@@ -119,13 +119,13 @@ export default function BrandShowcase() {
                   className="group relative block cursor-pointer"
                   title={`Explore ${item.name}`}
                 >
-                  {/* Logo PNGs are square with wide white margins; object-cover crops them to the wordmark */}
-                  <div className="w-44 h-24 sm:w-56 sm:h-28 rounded-2xl bg-white border border-ink/[0.06] shadow-[0_1px_2px_rgba(11,15,25,0.04)] overflow-hidden group-hover:border-gold/50 group-hover:shadow-lg transition-all duration-500">
+                  {/* Fit every brand logo cleanly inside the card without clipping wordmarks */}
+                  <div className="w-40 h-20 sm:w-56 sm:h-28 rounded-2xl bg-white border border-ink/[0.06] shadow-[0_1px_2px_rgba(11,15,25,0.04)] overflow-hidden flex items-center justify-center p-3 sm:p-5 group-hover:border-gold/50 group-hover:shadow-lg transition-all duration-500">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.img}
                       alt={`${item.name} Official Logo`}
-                      className="w-full h-full object-cover scale-[0.92] group-hover:scale-100 transition-transform duration-500"
+                      className="max-w-full max-h-full w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                 </Link>

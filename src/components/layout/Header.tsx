@@ -196,13 +196,13 @@ export default function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full">
+    <header className="sticky top-0 z-[60] isolate w-full transform-gpu">
       {/* Main Navigation Bar */}
       <nav
         className={`w-full bg-white/85 border-b backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-500 ${scrolled ? "border-ink/[0.08] shadow-[0_10px_30px_-18px_rgba(11,15,25,0.35)]" : "border-ink/[0.06]"
           }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 sm:gap-6">
 
           {/* Logo */}
           <Link href="/" aria-label="Goodwill Electrical World — home" className="flex-shrink-0 py-0.5 transition-opacity hover:opacity-80">
@@ -301,12 +301,12 @@ export default function Header() {
               <Search size={17} strokeWidth={1.75} />
             </button>
 
-            {/* Wishlist / Favorites */}
+            {/* Wishlist / Favorites (also inside mobile menu drawer) */}
             <Link
               href="/wishlist"
               aria-label={`Saved favorites, ${favCount} items`}
               title="Saved favorites"
-              className="relative inline-flex items-center justify-center h-10 w-10 rounded-full
+              className="hidden sm:inline-flex relative items-center justify-center h-10 w-10 rounded-full
                          border border-ink/10 bg-white hover:bg-paper hover:border-rose-300
                          text-ink hover:text-rose-600 transition-all active:scale-95"
             >

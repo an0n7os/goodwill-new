@@ -105,8 +105,8 @@ export default async function StorefrontHome() {
       <section className="relative w-full overflow-hidden hero-backdrop noise text-white">
         <div className="absolute inset-0 hero-grid pointer-events-none" />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-12 md:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-9 md:pt-12 pb-9 md:pb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-7 flex flex-col gap-6 animate-fade-in">
               <span className="eyebrow eyebrow-light">Authorised Partner Outlet · Est. Kulappully</span>
 
@@ -143,15 +143,15 @@ export default async function StorefrontHome() {
                 </a>
               </div>
 
-              <dl className="grid grid-cols-3 max-w-lg mt-6 pt-7 border-t border-white/10">
+              <dl className="grid grid-cols-3 max-w-lg mt-4 pt-6 border-t border-white/10">
                 {[
                   ["100%", "Genuine brands"],
                   ["0%", "Middlemen cuts"],
                   ["Same day", "Site dispatch"],
                 ].map(([value, label], i) => (
-                  <div key={label} className={i > 0 ? "pl-6 border-l border-white/10" : ""}>
-                    <dt className="text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight text-white whitespace-nowrap">{value}</dt>
-                    <dd className="text-xs text-slate-400 mt-1.5">{label}</dd>
+                  <div key={label} className={i > 0 ? "pl-3 sm:pl-6 border-l border-white/10" : "pr-2 sm:pr-4"}>
+                    <dt className="text-lg sm:text-2xl md:text-3xl font-semibold tracking-tight text-white whitespace-nowrap">{value}</dt>
+                    <dd className="text-[11px] sm:text-xs text-slate-400 mt-1">{label}</dd>
                   </div>
                 ))}
               </dl>
@@ -175,14 +175,14 @@ export default async function StorefrontHome() {
             {trustPoints.map(({ icon: Icon, title, desc }, i) => (
               <div
                 key={title}
-                className={`flex items-center gap-4 py-6 ${i % 2 === 1 ? "pl-5 lg:pl-8 border-l border-white/[0.08]" : ""} ${i === 2 ? "lg:pl-8 lg:border-l border-white/[0.08]" : ""} ${i >= 2 ? "border-t lg:border-t-0 border-white/[0.08]" : ""}`}
+                className={`flex items-center gap-3 sm:gap-4 py-5 pr-3 lg:pr-6 ${i % 2 === 1 ? "pl-4 lg:pl-8 border-l border-white/[0.08]" : ""} ${i === 2 ? "lg:pl-8 lg:border-l border-white/[0.08]" : ""} ${i >= 2 ? "border-t lg:border-t-0 border-white/[0.08]" : ""}`}
               >
-                <div className="w-10 h-10 rounded-full border border-amber-300/25 bg-amber-300/[0.06] text-amber-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-amber-300/25 bg-amber-300/[0.06] text-amber-200 flex items-center justify-center flex-shrink-0">
                   <Icon size={17} strokeWidth={1.75} />
                 </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">{title}</div>
-                  <div className="text-xs text-slate-400 mt-0.5">{desc}</div>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-semibold text-white leading-snug">{title}</div>
+                  <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">{desc}</div>
                 </div>
               </div>
             ))}
@@ -201,34 +201,37 @@ export default async function StorefrontHome() {
                 <span className="font-display italic text-gold-dark">under one roof.</span>
               </h2>
             </div>
-            <Link href="/products" className="link-arrow w-fit">
+            <Link href="/products" className="link-arrow w-fit py-1.5">
               View full catalogue <ArrowRight size={15} />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {staticCategories.map((cat, idx) => {
               const Icon = cat.icon;
+              const count = categoryCounts[idx] || 0;
               return (
                 <Link
                   key={cat.slug}
                   href={`/products?category=${cat.slug}`}
-                  className="group card-lux relative overflow-hidden p-7 flex flex-col justify-between min-h-[260px] reveal"
+                  className="group card-lux relative overflow-hidden p-4 sm:p-7 flex flex-col justify-between min-h-[195px] sm:min-h-[260px] reveal"
                 >
-                  <div className={`absolute inset-x-0 top-0 h-32 bg-gradient-to-b ${cat.tint} to-transparent opacity-70 group-hover:opacity-100 transition-opacity duration-500`} />
-                  <div className="relative flex items-start justify-between">
-                    <div className="w-12 h-12 rounded-2xl bg-white border border-ink/10 shadow-sm text-ink flex items-center justify-center group-hover:bg-ink group-hover:text-gold-light transition-colors duration-500">
-                      <Icon size={20} strokeWidth={1.75} />
+                  <div className={`absolute inset-x-0 top-0 h-28 sm:h-32 bg-gradient-to-b ${cat.tint} to-transparent opacity-70 group-hover:opacity-100 transition-opacity duration-500`} />
+                  <div className="relative flex items-start justify-between gap-2">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border border-ink/10 shadow-sm text-ink flex items-center justify-center shrink-0 group-hover:bg-ink group-hover:text-gold-light transition-colors duration-500">
+                      <Icon size={18} className="sm:w-5 sm:h-5" strokeWidth={1.75} />
                     </div>
-                    <span className="text-xs font-medium text-slate-500">{categoryCounts[idx] || 0} online items</span>
+                    <span className="text-[11px] sm:text-xs font-medium text-slate-500 text-right leading-tight">
+                      {count} {count === 1 ? "online item" : "online items"}
+                    </span>
                   </div>
 
-                  <div className="relative mt-10">
-                    <h3 className="text-xl font-semibold tracking-tight text-ink">{cat.name}</h3>
-                    <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{cat.desc}</p>
-                    <div className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-ink">
+                  <div className="relative mt-6 sm:mt-10">
+                    <h3 className="text-base sm:text-xl font-semibold tracking-tight text-ink leading-snug">{cat.name}</h3>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-1 sm:mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-none">{cat.desc}</p>
+                    <div className="mt-3 sm:mt-5 flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink">
                       Explore
-                      <ArrowUpRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      <ArrowUpRight size={15} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
                   </div>
                 </Link>
@@ -267,7 +270,7 @@ export default async function StorefrontHome() {
       <BrandShowcase />
 
       {/* ───────── Showroom ───────── */}
-      <section className="relative w-full overflow-hidden hero-backdrop noise text-white">
+      <section className="relative isolate z-0 w-full overflow-hidden hero-backdrop noise text-white">
         <div className="absolute inset-0 hero-grid pointer-events-none opacity-60" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
@@ -347,11 +350,23 @@ export default async function StorefrontHome() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 relative w-full min-h-[340px] lg:min-h-0 rounded-[1.75rem] overflow-hidden border border-white/10 shadow-2xl shadow-black/50 reveal">
+          <div className="lg:col-span-7 relative isolate w-full min-h-[340px] lg:min-h-0 rounded-[1.75rem] overflow-hidden border border-white/10 bg-ink-2 shadow-2xl shadow-black/50 reveal">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 text-slate-400">
+              <MapPin size={24} className="text-gold-light" />
+              <p className="text-sm font-medium text-white">Goodwill Electrical World, Kulappully</p>
+              <a
+                href="https://maps.app.goo.gl/Zs6T2dt8EJwcDVHw9"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-gold-light underline underline-offset-4 hover:text-white transition-colors"
+              >
+                Open location in Google Maps
+              </a>
+            </div>
             <iframe
               title="Goodwill Electrical World location map"
               src="https://maps.google.com/maps?q=Goodwill+kulappully&t=&z=16&ie=UTF8&iwloc=&output=embed"
-              className="w-full h-full border-0 absolute inset-0 grayscale-[35%] contrast-[1.05]"
+              className="w-full h-full border-0 absolute inset-0 z-10"
               allowFullScreen
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

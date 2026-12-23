@@ -30,10 +30,10 @@ function LinkColumn({ title, links }: { title: string; links: { href: string; la
   return (
     <div>
       <h3 className="text-[11px] font-medium text-gold-light uppercase tracking-[0.2em] mb-4">{title}</h3>
-      <ul className="flex flex-col gap-2.5 text-sm text-slate-400">
+      <ul className="flex flex-col gap-1.5 sm:gap-2.5 text-sm text-slate-400">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="hover:text-white transition-colors">
+            <Link href={l.href} className="inline-block py-1 sm:py-0 hover:text-white transition-colors">
               {l.label}
             </Link>
           </li>
@@ -45,7 +45,7 @@ function LinkColumn({ title, links }: { title: string; links: { href: string; la
 
 export default function Footer() {
   return (
-    <footer className="w-full bg-ink text-slate-300 pt-12 pb-8 mt-auto">
+    <footer className="w-full bg-ink text-slate-300 pt-12 pb-24 md:pb-12 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 md:grid-cols-12 gap-x-8 gap-y-10 pb-10">
           {/* Brand + visit */}
@@ -108,7 +108,7 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="border-t border-white/[0.08] pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500">
           <p>© {new Date().getFullYear()} Goodwill Electrical World</p>
-          <nav aria-label="Legal" className="flex items-center gap-5">
+          <nav aria-label="Legal" className="flex items-center gap-5 md:pr-20">
             {legalLinks.map((l) => (
               <Link key={l.href} href={l.href} className="hover:text-white transition-colors">
                 {l.label}
