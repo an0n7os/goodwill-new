@@ -124,7 +124,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     {name:"Quotations",href:"/admin/quotations",icon:<ClipboardList size={17} strokeWidth={1.75}/>},
     {name:"Customer emails",href:"/admin/messages",icon:<MessageSquareHeart size={17} strokeWidth={1.75}/>},
     {name:"Payments & refunds",href:"/admin/payments",icon:<TicketPercent size={17} strokeWidth={1.75}/>},
-    {name:"Backup & recovery",href:"/admin/backups",icon:<Settings size={17} strokeWidth={1.75}/>},
+    {name:"Backups & logs",href:"/admin/backups",icon:<Settings size={17} strokeWidth={1.75}/>},
     { name: "Categories & Brands", href: "/admin/catalog", icon: <FolderTree size={17} strokeWidth={1.75} /> },
     { name: "Discount coupons", href: "/admin/coupons", icon: <TicketPercent size={17} strokeWidth={1.75} /> },
     { name: "Store settings", href: "/admin/settings", icon: <Settings size={17} strokeWidth={1.75} /> },

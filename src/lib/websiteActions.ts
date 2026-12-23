@@ -10,7 +10,8 @@ export async function getWebsiteTools(section?: string) {
   const needNotifications = actor.role === 'owner' && (!section || section === 'Notifications');
   const needBackups = actor.role === 'owner' && (!section || section === 'Recovery & launch');
   const needErrors = !section || section === 'Recovery & launch';
-  const [products, quotes, enquiries, errors, paymentOrders, refunds, notifications, backups] = await Promise.all([
+  const needAuditLogs = actor.role === 'owner' && (!section || section === 'Recovery & launch');
+  const [products, quotes, enquiries, errors, paymentOrders, refunds, notifications, backups, auditLogs, logNotifications] = await Promise.all([
     needProducts
       ? db.product.findMany({
           include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 }, variants: true },
@@ -42,12 +43,33 @@ export async function getWebsiteTools(section?: string) {
       ? db.notification.findMany({ orderBy: { createdAt: 'desc' }, take: 100 })
       : Promise.resolve([]),
     needBackups ? listBackups() : Promise.resolve([]),
+    needAuditLogs
+      ? db.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 50 })
+      : Promise.resolve([]),
+    needAuditLogs
+      ? db.notification.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+          select: {
+            id: true,
+            recipient: true,
+            subject: true,
+            status: true,
+            attempts: true,
+            lastError: true,
+            sentAt: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
   ]);
   return {
     actor,
     products,
     paymentOrders,
     refunds,
+    auditLogs,
+    logNotifications,
     quotes: quotes.map((q) => ({
       id: q.id,
       number: q.number,
@@ -103,6 +125,8 @@ export async function sendQuoteAction(id:string){try{manager(await requireAdmin(
 export async function retryNotification(id:string){try{await requireOwner();const result=await sendNotification(id);refresh();return result.sent?{success:true as const}:{success:false as const,error:result.reason||'Could not send notification.'};}catch(e){return failure(e);}}
 export async function prepareRecoveryAction(name:string){try{const actor=await requireOwner();const result=await prepareRecoveryCopy(name);await db.auditLog.create({data:{actorId:actor.id,actorName:actor.name,action:'backup.restore.verified',entityId:result.name,details:JSON.stringify(result)}});return {success:true as const,...result};}catch(e){return failure(e);}}
 export async function makeBackupAction(){try{const actor=await requireOwner();const saved=await createDatabaseBackup();const mirrored=await mirrorBackup(saved.name);await db.auditLog.create({data:{actorId:actor.id,actorName:actor.name,action:'backup.manual',entityId:saved.name,details:JSON.stringify({bytes:saved.size,mirrored:mirrored.copied})}});refresh();return {success:true as const};}catch(e){return failure(e);}}
+export async function getSystemLogs(){try{await requireOwner();const [auditLogs,errors,notifications]=await Promise.all([db.auditLog.findMany({orderBy:{createdAt:'desc'},take:50}),db.siteError.findMany({orderBy:{createdAt:'desc'},take:50}),db.notification.findMany({orderBy:{createdAt:'desc'},take:50,select:{id:true,recipient:true,subject:true,status:true,attempts:true,lastError:true,sentAt:true,createdAt:true}})]);return {success:true as const,auditLogs,errors,notifications};}catch(e){return failure(e);}}
+
 export async function resolveSiteError(id:string){try{const actor=await requireAdmin();manager(actor);await db.siteError.update({where:{id},data:{resolved:true}});refresh();return {success:true as const};}catch(e){return failure(e);}}
 
 export async function rehearseMirrorRecovery(name:string){try{const actor=await requireOwner();const result=await restoreMirroredBundle(name);await db.auditLog.create({data:{actorId:actor.id,actorName:actor.name,action:'backup.mirror.restore.verified',entityId:result.directory,details:JSON.stringify(result)}});return {success:true as const,...result};}catch(e){return failure(e);}}
