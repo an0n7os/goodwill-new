@@ -387,11 +387,11 @@ Link: ${pageUrl}`;
           )}
         </div>
 
-        {/* Right Column: Soft Tinted Panel matching reference layout */}
-        <div className="lg:col-span-6 rounded-3xl bg-[#f5f7fb] border border-slate-200/60 p-6 sm:p-8 md:p-9 flex flex-col justify-between gap-4 shadow-xs h-full">
+        {/* Right Column: Warm Theme Panel matching Goodwill storefront */}
+        <div className="lg:col-span-6 rounded-3xl bg-white border border-ink/[0.08] p-6 sm:p-8 md:p-9 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(11,15,25,0.04)] h-full">
           <div>
             {/* Category / Brand Eyebrow */}
-            <span className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 block mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-gold-dark block mb-1.5">
               {product.brand?.name ?? product.category?.name ?? "PREMIUM COLLECTION"}
             </span>
 
@@ -463,9 +463,9 @@ Link: ${pageUrl}`;
             )}
           </p>
 
-          {/* Boxed Specs Micro-Card (Exact match to reference HEIGHT 52cm | WIDTH 43cm) */}
-          <div className="border border-slate-200 rounded-xl p-2.5 bg-white/90 max-w-md shadow-2xs">
-            <div className="grid grid-cols-3 divide-x divide-slate-200 text-center">
+          {/* Boxed Specs Micro-Card (Brand | SKU | GST Rate) */}
+          <div className="border border-ink/[0.08] rounded-xl p-2.5 bg-paper/70 max-w-md">
+            <div className="grid grid-cols-3 divide-x divide-ink/[0.08] text-center">
               <div className="px-2">
                 <span className="block text-[10px] font-bold uppercase text-slate-400 tracking-wider">BRAND</span>
                 <span className="block text-xs font-bold text-slate-800 truncate">{product.brand?.name ?? "Goodwill"}</span>
