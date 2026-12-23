@@ -3,8 +3,10 @@
 import ProductMediaEditor from "./ProductMediaEditor";
 import type { getAdminProductsList, getCategories, getBrands } from "@/lib/actions";
 import React, { useState, useTransition, useDeferredValue, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { updateStockInline, updatePriceInline, createProductAdmin, updateProductAdmin } from "@/lib/actions";
 import { setProductFlags, deleteProductAdmin } from "@/lib/adminActions";
+import { compressImageToDataUrl } from "@/lib/clientImage";
 import { toast } from "@/components/admin/Toaster";
 import { Search, Save, X, Edit2, CheckCircle2, ShieldAlert, Loader, Plus, Upload, Download, Eye, EyeOff, Star, Trash2, ExternalLink, ChevronDown, RotateCcw } from "lucide-react";
 
@@ -19,6 +21,7 @@ export default function ProductsManagementClient({
   categories,
   brands,
 }: ProductsManagementClientProps) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   // Filter States
@@ -127,9 +130,10 @@ export default function ProductsManagementClient({
       if (res.success) {
         setEditingPriceId(null);
         setSuccessRowId(uniqueId);
+        router.refresh();
         setTimeout(() => setSuccessRowId(null), 1500);
       } else {
-        toast.error("Failed to update price.");
+        toast.error(res.error || "Failed to update price.");
       }
     });
   };
@@ -145,9 +149,10 @@ export default function ProductsManagementClient({
       if (res.success) {
         setEditingStockId(null);
         setSuccessRowId(uniqueId);
+        router.refresh();
         setTimeout(() => setSuccessRowId(null), 1500);
       } else {
-        toast.error("Failed to update stock.");
+        toast.error(res.error || "Failed to update stock.");
       }
     });
   };
@@ -157,8 +162,10 @@ export default function ProductsManagementClient({
     startTransition(async () => {
       const res = await setProductFlags(prodId, flags);
       setLoadingRowId(null);
-      if (res.success) toast.success(message);
-      else toast.error(res.error);
+      if (res.success) {
+        toast.success(message);
+        router.refresh();
+      } else toast.error(res.error);
     });
   };
 
@@ -169,7 +176,10 @@ export default function ProductsManagementClient({
       const res = await deleteProductAdmin(prod.id);
       setLoadingRowId(null);
       if (!res.success) toast.error(res.error);
-      else toast.success(res.archived ? "Product is on past orders, so it was hidden instead." : "Product deleted.");
+      else {
+        toast.success(res.archived ? "Product is on past orders, so it was hidden instead." : "Product deleted.");
+        router.refresh();
+      }
     });
   };
 
@@ -319,9 +329,10 @@ export default function ProductsManagementClient({
           if (formImageFile) {
             setIsUploadingPhoto(true);
             try {
+              const dataUrl = await compressImageToDataUrl(formImageFile, { fit: "contain", ratio: "square" });
               const fd = new FormData();
               fd.set("productId", newId);
-              fd.set("file", formImageFile);
+              fd.set("dataUrl", dataUrl);
               fd.set("alt", formName);
               fd.set("fit", "contain");
               fd.set("ratio", "square");
@@ -330,8 +341,8 @@ export default function ProductsManagementClient({
               if (!up.ok || !data?.success) {
                 toast.error(data?.error || "Product saved, but photo upload failed.");
               }
-            } catch {
-              toast.error("Product saved, but photo upload failed.");
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : "Product saved, but photo upload failed.");
             } finally {
               setIsUploadingPhoto(false);
               clearSelectedPhoto();
@@ -342,6 +353,7 @@ export default function ProductsManagementClient({
           setModalMode("edit");
         }
         toast.success(wasAdd ? "Product added." : "Product updated.");
+        router.refresh();
       } else {
         toast.error(res.error || "Failed to save product.");
       }

@@ -55,10 +55,10 @@ export async function deleteProductAdmin(productId: string): Promise<Result<{ ar
       revalidateStorefront();
       return { success: true, archived: true };
     }
-    await db.$transaction([
-      db.stockMovement.deleteMany({ where: { productId } }),
-      db.product.delete({ where: { id: productId } }),
-    ]);
+    await db.$transaction(async (tx) => {
+      await tx.stockMovement.deleteMany({ where: { productId } });
+      await tx.product.delete({ where: { id: productId } });
+    });
     revalidateStorefront();
     return { success: true, archived: false };
   } catch (error) {

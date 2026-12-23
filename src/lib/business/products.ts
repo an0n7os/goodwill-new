@@ -3,14 +3,19 @@ export type ProductEdit={name:string;nameML?:string;slug:string;sku:string;descr
 export async function saveProductCore(input:ProductEdit,actor:Actor,id?:string){
  manager(actor);if(!input.name.trim()||!input.sku.trim()||!input.slug.trim()||!input.categoryId)throw Error('Name, SKU, slug and category are required.');
  for(const [key,value]of Object.entries({price:input.price,mrp:input.mrp,stock:input.stock,costPrice:input.costPrice??0,gstRate:input.gstRate??18}))nonnegative(value,key);
- if((input.gstRate??18)>100)throw Error('GST rate is invalid.');if(input.imageUrl&&!/^(\/(?!\/)|https?:\/\/)/.test(input.imageUrl))throw Error('Use a local image path or HTTP image URL.');
+ if((input.gstRate??18)>100)throw Error('GST rate is invalid.');if(input.imageUrl&&!/^(\/(?!\/)|https?:\/\/|data:image\/(webp|jpeg|png);base64,)/.test(input.imageUrl))throw Error('Use a valid photo upload, local path or HTTP image URL.');
  return transaction(async tx=>{
   const before=id?await tx.product.findUniqueOrThrow({where:{id}}):null;
   if(before&&input.expectedStock===undefined)throw Error('Refresh the product before editing its stock.');
   if(before&&input.expectedStock!==before.stock)throw Error('Stock changed since this edit opened. Refresh and try again.');
   const unit=input.unit||'piece';if(input.stock>0)quantityValid(input.stock,unit);
   if(before&&before.unit!==unit&&before.stock>0)throw Error('Change the unit only after stock is reconciled to zero.');
-  const data={name:input.name.trim(),nameML:input.nameML||null,slug:input.slug.trim(),sku:input.sku.trim(),description:input.description||null,descriptionML:input.descriptionML||null,mrp:input.mrp,price:input.price,costPrice:input.costPrice??null,gstRate:input.gstRate??18,unit,stock:input.stock,categoryId:input.categoryId,brandId:input.brandId||null};
+  let slug=input.slug.trim();
+  if(!before){
+   const slugExists=await tx.product.findUnique({where:{slug},select:{id:true}});
+   if(slugExists)slug=`${slug}-${Date.now().toString(36).slice(-4)}`;
+  }
+  const data={name:input.name.trim(),nameML:input.nameML||null,slug,sku:input.sku.trim(),description:input.description||null,descriptionML:input.descriptionML||null,mrp:input.mrp,price:input.price,costPrice:input.costPrice??null,gstRate:input.gstRate??18,unit,stock:input.stock,categoryId:input.categoryId,brandId:input.brandId||null};
   let product;
   if(before){const changed=await tx.product.updateMany({where:{id:before.id,stock:before.stock},data});if(!changed.count)throw Error('Product stock changed. Retry.');product=await tx.product.findUniqueOrThrow({where:{id:before.id}});}
   else product=await tx.product.create({data});
