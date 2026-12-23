@@ -192,7 +192,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <NavLink key={item.href} item={item} />
             ))}
 
-            {setupItems.filter(item => item.href === "/admin/settings" || (["/admin/quotations", "/admin/coupons"].includes(item.href) && ["owner", "manager"].includes(admin?.role || "")) || (item.href === "/admin/backups" && admin?.role === "owner")).map(item => <NavLink key={item.href} item={{...item, name: item.href === "/admin/settings" ? "Settings" : item.name}} />)}
+            {setupItems.filter(item => item.href === "/admin/settings" || (["/admin/quotations", "/admin/coupons"].includes(item.href) && ["owner", "manager"].includes(admin?.role || ""))).map(item => <NavLink key={item.href} item={{...item, name: item.href === "/admin/settings" ? "Settings" : item.name}} />)}
           </nav>
         </div>
 
