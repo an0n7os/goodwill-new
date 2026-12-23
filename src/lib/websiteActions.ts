@@ -73,6 +73,22 @@ export async function getWebsiteTools(section?: string) {
           process.env.RAZORPAY_KEY_SECRET &&
           process.env.RAZORPAY_WEBHOOK_SECRET
       ),
+      paymentLive: Boolean(
+        process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') &&
+          process.env.RAZORPAY_KEY_SECRET &&
+          process.env.RAZORPAY_WEBHOOK_SECRET
+      ),
+      paymentKeys: Boolean(
+        (process.env.RAZORPAY_KEY_ID?.startsWith('rzp_test_') ||
+          process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_')) &&
+          process.env.RAZORPAY_KEY_SECRET
+      ),
+      paymentWebhook: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
+      paymentMode: process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_')
+        ? ('live' as const)
+        : process.env.RAZORPAY_KEY_ID?.startsWith('rzp_test_')
+        ? ('test' as const)
+        : ('unconfigured' as const),
       publicUrl: Boolean((process.env.BETTER_AUTH_URL || process.env.URL || '').startsWith('https://')),
     },
   };
