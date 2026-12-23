@@ -58,13 +58,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     getOpenOrderCount().then(setOpenOrders);
   }, [pathname,router]);
 
-  const initials = (admin?.name ?? "")
+  const initials = (admin?.name ?? "Admin")
     .split(" ")
     .map((w) => w[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const roleLabel = admin?.role ? admin.role.charAt(0).toUpperCase() + admin.role.slice(1) : "";
+  const roleLabel = admin?.role ? admin.role.charAt(0).toUpperCase() + admin.role.slice(1) : "Staff";
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);

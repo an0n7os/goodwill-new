@@ -80,14 +80,14 @@ export default function EnquiriesPipelineClient({ enquiries }: EnquiriesPipeline
   return (
     <div className="flex flex-col gap-6">
       {/* Top Action Row */}
-      <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200/60 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-white p-4 rounded-2xl border border-slate-200/60 shadow-sm">
         <div>
           <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">Contractor Pipeline Kanban</h3>
           <p className="text-[11px] font-bold text-slate-400">Track and respond to material quotation requests.</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="bg-ink hover:bg-gold text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 cursor-pointer"
+          className="bg-ink hover:bg-gold text-white font-semibold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus size={14} />
           <span>Add Counter Lead</span>
@@ -95,7 +95,7 @@ export default function EnquiriesPipelineClient({ enquiries }: EnquiriesPipeline
       </div>
 
       {/* Kanban Board Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start overflow-x-auto pb-4">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 xl:gap-4 items-start overflow-x-auto pb-4">
       {stages.map((stage) => {
         // Filter enquiries in this stage
         const stageEnquiries = enquiries.filter((e) => e.status === stage.key);
@@ -103,7 +103,7 @@ export default function EnquiriesPipelineClient({ enquiries }: EnquiriesPipeline
         return (
           <div
             key={stage.key}
-            className="flex flex-col gap-4 bg-slate-100/60 p-4 rounded-2xl border border-slate-200/50 min-w-[240px] flex-shrink-0"
+            className="flex flex-col gap-4 bg-slate-100/60 p-3.5 rounded-2xl border border-slate-200/50 min-w-[240px] lg:min-w-0 flex-shrink-0"
           >
             {/* Stage Header */}
             <div className="flex justify-between items-center pb-2 border-b border-slate-200">

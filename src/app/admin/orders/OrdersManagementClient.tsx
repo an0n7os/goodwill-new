@@ -264,7 +264,7 @@ export default function OrdersManagementClient({ initialOrders }: OrdersManageme
                       value=""
                       onChange={(e) => e.target.value && changeStatus(e.target.value)}
                       disabled={isPending}
-                      className="adm-input !w-auto !h-10 text-slate-600"
+                      className="adm-input !w-auto !h-10 !pr-8 min-w-[145px] whitespace-nowrap text-slate-600"
                       aria-label="Set any status"
                     >
                       <option value="">Other status…</option>

@@ -391,7 +391,7 @@ export default function ProductsManagementClient({
                 }`}
               >
                 <option value="">All Brands</option>
-                {brands.map((br) => (
+                {Array.from(new Map(brands.map((br) => [br.name.trim().toLowerCase(), br])).values()).map((br) => (
                   <option key={br.id} value={br.slug}>
                     {br.name}
                   </option>

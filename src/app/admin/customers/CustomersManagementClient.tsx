@@ -108,7 +108,7 @@ export default function CustomersManagementClient({ customers }: CustomersManage
                       </td>
 
                       <td className="py-4 px-4 font-bold text-slate-800">
-                        {c.totalOrders} orders
+                        {c.totalOrders} {c.totalOrders === 1 ? "order" : "orders"}
                       </td>
 
                       <td className="py-4 px-4 font-bold text-ink">
@@ -117,22 +117,28 @@ export default function CustomersManagementClient({ customers }: CustomersManage
 
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <a
-                            href={`tel:${c.phone}`}
-                            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-                            title="Call Customer"
-                          >
-                            <Phone size={14} />
-                          </a>
-                          <a
-                            href={`https://wa.me/91${c.phone.replace(/\D/g, "")}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
-                            title="WhatsApp Customer"
-                          >
-                            <MessageSquare size={14} />
-                          </a>
+                          {c.phone.replace(/\D/g, "").length >= 10 ? (
+                            <>
+                              <a
+                                href={`tel:${c.phone}`}
+                                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                                title="Call Customer"
+                              >
+                                <Phone size={14} />
+                              </a>
+                              <a
+                                href={`https://wa.me/91${c.phone.replace(/\D/g, "")}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+                                title="WhatsApp Customer"
+                              >
+                                <MessageSquare size={14} />
+                              </a>
+                            </>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">No phone</span>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -177,24 +183,26 @@ export default function CustomersManagementClient({ customers }: CustomersManage
               </div>
 
               {/* Direct Actions */}
-              <div className="flex gap-2">
-                <a
-                  href={`tel:${selectedCustomer.phone}`}
-                  className="flex-1 bg-ink hover:bg-ink-2 text-white font-semibold text-sm py-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Phone size={14} />
-                  <span>Call Now</span>
-                </a>
-                <a
-                  href={`https://wa.me/91${selectedCustomer.phone.replace(/\D/g, "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm py-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <MessageSquare size={14} />
-                  <span>WhatsApp</span>
-                </a>
-              </div>
+              {selectedCustomer.phone.replace(/\D/g, "").length >= 10 && (
+                <div className="flex gap-2">
+                  <a
+                    href={`tel:${selectedCustomer.phone}`}
+                    className="flex-1 bg-ink hover:bg-ink-2 text-white font-semibold text-sm py-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Phone size={14} />
+                    <span>Call Now</span>
+                  </a>
+                  <a
+                    href={`https://wa.me/91${selectedCustomer.phone.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm py-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <MessageSquare size={14} />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+              )}
 
               {/* Recent Orders History */}
               <div className="flex flex-col gap-3 pt-2">
@@ -204,7 +212,7 @@ export default function CustomersManagementClient({ customers }: CustomersManage
                     {selectedCustomer.orders.map((ord) => (
                       <div key={ord.id} className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center text-xs">
                         <div>
-                          <div className="font-bold text-slate-800">GW Order #{ord.id.slice(-6)}</div>
+                          <div className="font-bold text-slate-800">{(ord as { orderNumber?: string }).orderNumber || `GW Order #${ord.id.slice(-6)}`}</div>
                           <div className="text-[11px] text-slate-400 font-bold mt-0.5">
                             {new Date(ord.createdAt).toISOString().slice(0, 10)}
                           </div>

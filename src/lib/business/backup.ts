@@ -3,7 +3,17 @@ import {db} from '../db';
 type SqliteModule={DatabaseSync:new(file:string,options?:{readOnly?:boolean})=>{close():void};backup:(source:unknown,destination:string)=>Promise<number>};
 const root=()=>path.resolve(process.cwd(),'.backups',createHash('sha256').update(process.env.DATABASE_URL||'file:./dev.db').digest('hex').slice(0,12));
 export function backupPath(name:string){if(!/^goodwill-\d{13}-[a-f0-9]{8}\.db$/.test(name))throw Error('Invalid backup name.');return path.join(root(),name);}
-export async function listBackups(){await fs.mkdir(root(),{recursive:true,mode:0o700});const names=(await fs.readdir(root())).filter(n=>/^goodwill-\d{13}-[a-f0-9]{8}\.db$/.test(n));return Promise.all(names.sort().reverse().map(async name=>({name,size:(await fs.stat(backupPath(name))).size})));}
+export async function listBackups(){
+  try {
+    const url = process.env.DATABASE_URL || '';
+    if (url.startsWith('postgres')) return [];
+    await fs.mkdir(root(),{recursive:true,mode:0o700});
+    const names=(await fs.readdir(root())).filter(n=>/^goodwill-\d{13}-[a-f0-9]{8}\.db$/.test(n));
+    return Promise.all(names.sort().reverse().map(async name=>({name,size:(await fs.stat(backupPath(name))).size})));
+  } catch {
+    return [];
+  }
+}
 export async function createDatabaseBackup(){
  const url=process.env.DATABASE_URL||'file:./dev.db';if(!url.startsWith('file:'))throw Error('This local backup tool requires SQLite. Configure provider backups for a remote database.');
  const source=path.resolve(url.slice(5));await fs.stat(source);

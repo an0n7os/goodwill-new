@@ -738,7 +738,7 @@ export async function getCustomersAdmin() {
       db.customer.findMany({
         include: {
           orders: {
-            select: { id: true, total: true, status: true, createdAt: true },
+            select: { id: true, orderNumber: true, total: true, status: true, createdAt: true },
           },
           addresses: true,
         },
