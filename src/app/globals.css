@@ -296,20 +296,6 @@
 }
 
 /* Glassmorphic & Border Utilities */
-.glass {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-}
-
-.glass-dark {
-  background: rgba(10, 25, 47, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 .shadow-premium {
   box-shadow: 0 10px 30px -10px rgba(9, 13, 22, 0.05), 
               0 1px 3px -1px rgba(9, 13, 22, 0.02),
@@ -322,14 +308,6 @@
               0 0 0 1px rgba(9, 13, 22, 0.02);
 }
 
-.shadow-glow-blue {
-  box-shadow: 0 0 20px -3px rgba(37, 99, 235, 0.35);
-}
-
-.shadow-glow-emerald {
-  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.25);
-}
-
 .hover-premium {
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -337,26 +315,6 @@
 .hover-premium:hover {
   transform: translateY(-5px);
   box-shadow: 0 30px 60px -15px rgba(9, 13, 22, 0.08);
-}
-
-.card-glow-electrical:hover {
-  box-shadow: 0 30px 60px -15px rgba(217, 119, 6, 0.08);
-  border-color: rgba(217, 119, 6, 0.25);
-}
-
-.card-glow-plumbing:hover {
-  box-shadow: 0 30px 60px -15px rgba(37, 99, 235, 0.08);
-  border-color: rgba(37, 99, 235, 0.25);
-}
-
-.card-glow-sanitary:hover {
-  box-shadow: 0 30px 60px -15px rgba(15, 118, 110, 0.08);
-  border-color: rgba(15, 118, 110, 0.25);
-}
-
-.card-glow-bath:hover {
-  box-shadow: 0 30px 60px -15px rgba(190, 18, 60, 0.08);
-  border-color: rgba(190, 18, 60, 0.25);
 }
 
 /* Animations */
