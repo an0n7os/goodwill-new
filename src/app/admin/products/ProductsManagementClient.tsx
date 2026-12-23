@@ -61,7 +61,32 @@ export default function ProductsManagementClient({
   const [originalStock,setOriginalStock]=useState<number|undefined>(undefined);
   const [formCategoryId, setFormCategoryId] = useState("");
   const [formBrandId, setFormBrandId] = useState("");
-  const [formImageUrl, setFormImageUrl] = useState("");
+  const [formImageFile, setFormImageFile] = useState<File | null>(null);
+  const [formImagePreview, setFormImagePreview] = useState<string>("");
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  const clearSelectedPhoto = () => {
+    if (formImagePreview) URL.revokeObjectURL(formImagePreview);
+    setFormImageFile(null);
+    setFormImagePreview("");
+  };
+
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file (JPG, PNG, or WebP).");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error("Image must be smaller than 8 MB.");
+      return;
+    }
+    if (formImagePreview) URL.revokeObjectURL(formImagePreview);
+    setFormImageFile(file);
+    setFormImagePreview(URL.createObjectURL(file));
+  };
 
   // Client-side Filter
   const filteredProducts = products.filter((prod) => {
@@ -219,7 +244,7 @@ export default function ProductsManagementClient({
     setFormStock(0); setOriginalStock(undefined);
     setFormCategoryId(categories[0]?.id || "");
     setFormBrandId(brands[0]?.id || "");
-    setFormImageUrl("");
+    clearSelectedPhoto();
     setIsModalOpen(true);
   };
 
@@ -241,7 +266,7 @@ export default function ProductsManagementClient({
     setFormStock(prod.stock); setOriginalStock(prod.stock);
     setFormCategoryId(prod.categoryId);
     setFormBrandId(prod.brandId || "");
-    setFormImageUrl(prod.images?.[0]?.url || "");
+    clearSelectedPhoto();
     setIsModalOpen(true);
   };
 
@@ -266,12 +291,12 @@ export default function ProductsManagementClient({
       expectedStock: originalStock,
       categoryId: formCategoryId,
       brandId: formBrandId || undefined,
-      imageUrl: modalMode === "add" ? formImageUrl : undefined,
     };
 
     startTransition(async () => {
+      const wasAdd = modalMode === "add";
       let res;
-      if (modalMode === "add") {
+      if (wasAdd) {
         res = await createProductAdmin(payload);
       } else {
         res = await updateProductAdmin(editProductId!, payload);
@@ -279,8 +304,34 @@ export default function ProductsManagementClient({
       setLoadingRowId(null);
       if (res.success) {
         if (res.product) setOriginalStock(res.product.stock);
-        if (modalMode === "add" && res.product) { setEditProductId(res.product.id); setOriginalStock(res.product.stock); setModalMode("edit"); }
-        toast.success(modalMode === "add" ? "Product added." : "Product updated.");
+        if (wasAdd && res.product) {
+          const newId = res.product.id;
+          if (formImageFile) {
+            setIsUploadingPhoto(true);
+            try {
+              const fd = new FormData();
+              fd.set("productId", newId);
+              fd.set("file", formImageFile);
+              fd.set("alt", formName);
+              fd.set("fit", "contain");
+              fd.set("ratio", "square");
+              const up = await fetch("/api/admin/media", { method: "POST", body: fd });
+              const data = await up.json().catch(() => null);
+              if (!up.ok || !data?.success) {
+                toast.error(data?.error || "Product saved, but photo upload failed.");
+              }
+            } catch {
+              toast.error("Product saved, but photo upload failed.");
+            } finally {
+              setIsUploadingPhoto(false);
+              clearSelectedPhoto();
+            }
+          }
+          setEditProductId(newId);
+          setOriginalStock(res.product.stock);
+          setModalMode("edit");
+        }
+        toast.success(wasAdd ? "Product added." : "Product updated.");
       } else {
         toast.error(res.error || "Failed to save product.");
       }
@@ -695,8 +746,8 @@ export default function ProductsManagementClient({
               </button>
             </div>
 
-            {/* Modal Form */}
-            <form onSubmit={handleModalSubmit} className="flex flex-col gap-4 text-xs font-bold text-slate-700">
+            {/* Modal Form — clean essentials first */}
+            <form onSubmit={handleModalSubmit} className="flex flex-col gap-4 text-xs font-semibold text-slate-700">
               {/* Product Name */}
               <div className="flex flex-col gap-1.5">
                 <label>Product Name *</label>
@@ -706,111 +757,21 @@ export default function ProductsManagementClient({
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Legrand Arteor Switch"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold/60 text-xs font-semibold"
+                  className="adm-input w-full"
                 />
               </div>
 
-              {/* Slug & SKU */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* SKU, Category & Brand */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div className="flex flex-col gap-1.5">
-                  <label>URL Slug (Optional)</label>
-                  <input
-                    type="text"
-                    value={formSlug}
-                    onChange={(e) => setFormSlug(e.target.value)}
-                    placeholder="e.g. legrand-arteor-switch"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold/60 text-xs font-semibold"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label>SKU (Stock Keeping Unit) *</label>
+                  <label>SKU *</label>
                   <input
                     type="text"
                     required
                     value={formSku}
                     onChange={(e) => setFormSku(e.target.value)}
                     placeholder="e.g. LEG-ART-SW"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold/60 text-xs font-semibold uppercase"
-                  />
-                </div>
-              </div>
-
-              {/* Description */}
-              <div className="flex flex-col gap-1.5">
-                <label>Description</label>
-                <textarea
-                  rows={3}
-                  value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  placeholder="Provide details about specs, build, and features..."
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold/60 text-xs font-semibold"
-                ></textarea>
-              </div>
-
-              {/* Pricing details */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label>MRP (INR) *</label>
-                  <input
-                    type="number"
-                    required
-                    value={formMrp}
-                    onChange={(e) => setFormMrp(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none text-xs font-semibold"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label>Selling Price *</label>
-                  <input
-                    type="number"
-                    required
-                    value={formPrice}
-                    onChange={(e) => setFormPrice(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none text-xs font-semibold"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label>Cost Price (INR)</label>
-                  <input
-                    type="number"
-                    value={formCostPrice}
-                    onChange={(e) => setFormCostPrice(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none text-xs font-semibold"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label>GST Rate (%)</label>
-                  <input
-                    type="number"
-                    value={formGstRate}
-                    onChange={(e) => setFormGstRate(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none text-xs font-semibold"
-                  />
-                </div>
-              </div>
-
-              {/* Stock, Unit & Category linkings */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label>Stock Qty *</label>
-                  <input
-                    type="number"
-                    required
-                    step="0.001"
-                    value={formStock}
-                    onChange={(e) => setFormStock(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none text-xs font-semibold"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label>Stock Unit *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formUnit}
-                    onChange={(e) => setFormUnit(e.target.value)}
-                    placeholder="e.g. piece / roll / bundle"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none text-xs font-semibold"
+                    className="adm-input w-full uppercase"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -818,7 +779,7 @@ export default function ProductsManagementClient({
                   <select
                     value={formCategoryId}
                     onChange={(e) => setFormCategoryId(e.target.value)}
-                    className="w-full p-2 border border-slate-200 rounded-xl bg-white focus:outline-none text-xs font-semibold cursor-pointer"
+                    className="adm-input w-full bg-white cursor-pointer"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -832,7 +793,7 @@ export default function ProductsManagementClient({
                   <select
                     value={formBrandId}
                     onChange={(e) => setFormBrandId(e.target.value)}
-                    className="w-full p-2 border border-slate-200 rounded-xl bg-white focus:outline-none text-xs font-semibold cursor-pointer"
+                    className="adm-input w-full bg-white cursor-pointer"
                   >
                     <option value="">None</option>
                     {brands.map((b) => (
@@ -844,36 +805,169 @@ export default function ProductsManagementClient({
                 </div>
               </div>
 
-              {/* Initial image URL for a new product; gallery editing is below. */}
-              {modalMode === "add" && <>
-              <div className="flex flex-col gap-1.5">
-                <label>Product Image URL</label>
-                <input
-                  type="url"
-                  value={formImageUrl}
-                  onChange={(e) => setFormImageUrl(e.target.value)}
-                  placeholder="e.g. https://images.unsplash.com/photo-..."
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold/60 text-xs font-semibold"
-                />
+              {/* Pricing & Stock essentials */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label>Selling Price (₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    step="0.01"
+                    value={formPrice}
+                    onChange={(e) => setFormPrice(Number(e.target.value))}
+                    className="adm-input w-full"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label>MRP (₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    step="0.01"
+                    value={formMrp}
+                    onChange={(e) => setFormMrp(Number(e.target.value))}
+                    className="adm-input w-full"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label>Stock Qty *</label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    step="0.001"
+                    value={formStock}
+                    onChange={(e) => setFormStock(Number(e.target.value))}
+                    className="adm-input w-full"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label>Unit *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formUnit}
+                    onChange={(e) => setFormUnit(e.target.value)}
+                    placeholder="piece"
+                    className="adm-input w-full"
+                  />
+                </div>
               </div>
 
-              </>}
+              {/* Photo Upload for new product (replaces Product Image URL) */}
+              {modalMode === "add" && (
+                <div className="flex flex-col gap-1.5">
+                  <label>Product Photo</label>
+                  {formImagePreview ? (
+                    <div className="flex items-center gap-4 p-3 rounded-2xl border border-ink/10 bg-paper/50">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={formImagePreview}
+                        alt="Selected product preview"
+                        className="w-16 h-16 rounded-xl object-contain bg-white border border-ink/10 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-ink truncate">{formImageFile?.name}</p>
+                        <p className="text-[11px] font-normal text-slate-500 mt-0.5">
+                          {formImageFile ? `${(formImageFile.size / 1024).toFixed(0)} KB · Ready to upload` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearSelectedPhoto}
+                        className="px-3 py-1.5 rounded-full border border-ink/10 bg-white text-[11px] text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-2xl border border-dashed border-ink/20 bg-paper/40 hover:bg-paper hover:border-gold transition-colors cursor-pointer text-center">
+                      <span className="w-10 h-10 rounded-full bg-white border border-ink/10 flex items-center justify-center text-ink">
+                        <Upload size={17} />
+                      </span>
+                      <span className="text-xs font-semibold text-ink">Click to upload product photo</span>
+                      <span className="text-[11px] font-normal text-slate-500">JPG, PNG or WebP · Max 8 MB</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handlePhotoSelect}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+
+              {/* Optional extra fields tucked neatly away */}
+              <details className="rounded-2xl border border-ink/10 bg-paper/30 px-4 py-3">
+                <summary className="cursor-pointer text-xs font-semibold text-slate-600 hover:text-ink">
+                  More details (optional)
+                </summary>
+                <div className="mt-3.5 flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-1.5">
+                    <label>Description</label>
+                    <textarea
+                      rows={2}
+                      value={formDescription}
+                      onChange={(e) => setFormDescription(e.target.value)}
+                      placeholder="Key specs, build, or features…"
+                      className="adm-input w-full"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div className="flex flex-col gap-1.5">
+                      <label>GST Rate (%)</label>
+                      <input
+                        type="number"
+                        value={formGstRate}
+                        onChange={(e) => setFormGstRate(Number(e.target.value))}
+                        className="adm-input w-full"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label>Cost Price (₹)</label>
+                      <input
+                        type="number"
+                        value={formCostPrice}
+                        onChange={(e) => setFormCostPrice(Number(e.target.value))}
+                        className="adm-input w-full"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label>URL Slug</label>
+                      <input
+                        type="text"
+                        value={formSlug}
+                        onChange={(e) => setFormSlug(e.target.value)}
+                        placeholder="auto-generated"
+                        className="adm-input w-full"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </details>
+
               {/* Modal footer submit */}
-              <div className="flex gap-4 mt-4 border-t border-slate-100 pt-4 justify-end">
+              <div className="flex gap-3 mt-2 border-t border-ink/[0.06] pt-4 justify-end">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-500 uppercase tracking-wider font-bold transition-all text-[11px] cursor-pointer"
+                  className="adm-btn-ghost px-5 py-2.5 text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={isPending}
-                  className="bg-ink hover:bg-gold text-white font-bold text-[11px] uppercase tracking-wider px-6 py-2.5 rounded-xl shadow transition-colors flex items-center gap-1.5 cursor-pointer"
+                  disabled={isPending || isUploadingPhoto}
+                  className="adm-btn px-6 py-2.5 text-xs flex items-center gap-1.5"
                 >
-                  {isPending ? (
-                    <Loader size={12} className="animate-spin" />
+                  {isPending || isUploadingPhoto ? (
+                    <>
+                      <Loader size={13} className="animate-spin" />
+                      <span>{isUploadingPhoto ? "Uploading…" : "Saving…"}</span>
+                    </>
                   ) : (
                     <span>Save Product</span>
                   )}
