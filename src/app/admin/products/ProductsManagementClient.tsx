@@ -64,8 +64,7 @@ export default function ProductsManagementClient({
   const [originalStock,setOriginalStock]=useState<number|undefined>(undefined);
   const [formCategoryId, setFormCategoryId] = useState("");
   const [formBrandId, setFormBrandId] = useState("");
-  const [formImageFile, setFormImageFile] = useState<File | null>(null);
-  const [formImagePreview, setFormImagePreview] = useState<string>("");
+  const [formPhotos, setFormPhotos] = useState<{ file: File; preview: string }[]>([]);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   // Lock background page scroll while modal is open
@@ -79,26 +78,45 @@ export default function ProductsManagementClient({
   }, [isModalOpen]);
 
   const clearSelectedPhoto = () => {
-    if (formImagePreview) URL.revokeObjectURL(formImagePreview);
-    setFormImageFile(null);
-    setFormImagePreview("");
+    setFormPhotos((prev) => {
+      prev.forEach((p) => URL.revokeObjectURL(p.preview));
+      return [];
+    });
+  };
+
+  const removeSelectedPhoto = (index: number) => {
+    setFormPhotos((prev) => {
+      const target = prev[index];
+      if (target) URL.revokeObjectURL(target.preview);
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const picked = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file (JPG, PNG, or WebP).");
+    if (!picked.length) return;
+    const remaining = 4 - formPhotos.length;
+    if (remaining <= 0) {
+      toast.error("You can add up to 4 photos per product.");
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      toast.error("Image must be smaller than 8 MB.");
-      return;
+    const valid: { file: File; preview: string }[] = [];
+    for (const file of picked.slice(0, remaining)) {
+      if (!file.type.startsWith("image/")) {
+        toast.error(`"${file.name}" is not a JPG, PNG, or WebP image.`);
+        continue;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        toast.error(`"${file.name}" is larger than 8 MB.`);
+        continue;
+      }
+      valid.push({ file, preview: URL.createObjectURL(file) });
     }
-    if (formImagePreview) URL.revokeObjectURL(formImagePreview);
-    setFormImageFile(file);
-    setFormImagePreview(URL.createObjectURL(file));
+    if (picked.length > remaining) {
+      toast.error(`Only ${remaining} more photo${remaining === 1 ? "" : "s"} allowed (max 4).`);
+    }
+    if (valid.length) setFormPhotos((prev) => [...prev, ...valid]);
   };
 
   // Client-side Filter
@@ -326,23 +344,29 @@ export default function ProductsManagementClient({
         if (res.product) setOriginalStock(res.product.stock);
         if (wasAdd && res.product) {
           const newId = res.product.id;
-          if (formImageFile) {
+          if (formPhotos.length > 0) {
             setIsUploadingPhoto(true);
             try {
-              const dataUrl = await compressImageToDataUrl(formImageFile, { fit: "contain", ratio: "square" });
-              const fd = new FormData();
-              fd.set("productId", newId);
-              fd.set("dataUrl", dataUrl);
-              fd.set("alt", formName);
-              fd.set("fit", "contain");
-              fd.set("ratio", "square");
-              const up = await fetch("/api/admin/media", { method: "POST", body: fd });
-              const data = await up.json().catch(() => null);
-              if (!up.ok || !data?.success) {
-                toast.error(data?.error || "Product saved, but photo upload failed.");
+              let failedCount = 0;
+              for (const [idx, photo] of formPhotos.entries()) {
+                try {
+                  const dataUrl = await compressImageToDataUrl(photo.file, { fit: "contain", ratio: "square" });
+                  const fd = new FormData();
+                  fd.set("productId", newId);
+                  fd.set("dataUrl", dataUrl);
+                  fd.set("alt", idx === 0 ? formName : `${formName} (${idx + 1})`);
+                  fd.set("fit", "contain");
+                  fd.set("ratio", "square");
+                  const up = await fetch("/api/admin/media", { method: "POST", body: fd });
+                  const data = await up.json().catch(() => null);
+                  if (!up.ok || !data?.success) failedCount += 1;
+                } catch {
+                  failedCount += 1;
+                }
               }
-            } catch (err) {
-              toast.error(err instanceof Error ? err.message : "Product saved, but photo upload failed.");
+              if (failedCount > 0) {
+                toast.error(`Product saved, but ${failedCount} photo${failedCount === 1 ? "" : "s"} failed to upload.`);
+              }
             } finally {
               setIsUploadingPhoto(false);
               clearSelectedPhoto();
@@ -878,47 +902,59 @@ export default function ProductsManagementClient({
                 </div>
               </div>
 
-              {/* Photo Upload for new product (replaces Product Image URL) */}
+              {/* Photo Upload for new product (up to 4 photos, replaces Product Image URL) */}
               {modalMode === "add" && (
-                <div className="flex flex-col gap-1.5">
-                  <label>Product Photo</label>
-                  {formImagePreview ? (
-                    <div className="flex items-center gap-4 p-3 rounded-2xl border border-ink/10 bg-paper/50">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={formImagePreview}
-                        alt="Selected product preview"
-                        className="w-16 h-16 rounded-xl object-contain bg-white border border-ink/10 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-ink truncate">{formImageFile?.name}</p>
-                        <p className="text-[11px] font-normal text-slate-500 mt-0.5">
-                          {formImageFile ? `${(formImageFile.size / 1024).toFixed(0)} KB · Ready to upload` : ""}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={clearSelectedPhoto}
-                        className="px-3 py-1.5 rounded-full border border-ink/10 bg-white text-[11px] text-rose-600 hover:bg-rose-50 cursor-pointer"
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <label>Product Photos (up to 4)</label>
+                    <span className="text-[11px] font-normal text-slate-500">{formPhotos.length} / 4 added</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {formPhotos.map((photo, idx) => (
+                      <div
+                        key={photo.preview}
+                        className="relative aspect-square rounded-2xl overflow-hidden border border-ink/10 bg-white group"
                       >
-                        Remove
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-2xl border border-dashed border-ink/20 bg-paper/40 hover:bg-paper hover:border-gold transition-colors cursor-pointer text-center">
-                      <span className="w-10 h-10 rounded-full bg-white border border-ink/10 flex items-center justify-center text-ink">
-                        <Upload size={17} />
-                      </span>
-                      <span className="text-xs font-semibold text-ink">Click to upload product photo</span>
-                      <span className="text-[11px] font-normal text-slate-500">JPG, PNG or WebP · Max 8 MB</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handlePhotoSelect}
-                        className="sr-only"
-                      />
-                    </label>
-                  )}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.preview}
+                          alt={`Selected photo ${idx + 1}`}
+                          className="w-full h-full object-contain p-1.5"
+                        />
+                        {idx === 0 && (
+                          <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-ink text-white text-[10px] font-semibold">
+                            Main
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeSelectedPhoto(idx)}
+                          aria-label={`Remove photo ${idx + 1}`}
+                          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/95 border border-ink/10 text-slate-600 hover:text-rose-600 flex items-center justify-center shadow-xs cursor-pointer"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
+
+                    {formPhotos.length < 4 && (
+                      <label className="aspect-square flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-dashed border-ink/20 bg-paper/40 hover:bg-paper hover:border-gold transition-colors cursor-pointer text-center">
+                        <span className="w-9 h-9 rounded-full bg-white border border-ink/10 flex items-center justify-center text-ink">
+                          <Upload size={15} />
+                        </span>
+                        <span className="text-[11px] font-semibold text-ink">Add photo</span>
+                        <span className="text-[10px] font-normal text-slate-500">JPG, PNG, WebP</span>
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handlePhotoSelect}
+                          className="sr-only"
+                        />
+                      </label>
+                    )}
+                  </div>
                 </div>
               )}
 
