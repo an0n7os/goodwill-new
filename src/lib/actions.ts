@@ -172,7 +172,7 @@ export async function getPublicCoupons(): Promise<PublicCoupon[]> {
 
 // ============ ADMIN / CRM ACTIONS ============
 
-// Get Dashboard Statistics
+// Get Dashboard Statistics (parallelized single-wave DB queries for fast load)
 export async function getAdminStats() {
   try {
     await requireAdmin();
@@ -180,93 +180,114 @@ export async function getAdminStats() {
     today.setHours(0, 0, 0, 0);
 
     const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const sevenDaysAgo = new Date(today);
+    sevenDaysAgo.setDate(today.getDate() - 6);
+    const ordersSince = sevenDaysAgo < startOfMonth ? sevenDaysAgo : startOfMonth;
 
-    // Sales totals
-    const totalOrdersCount = await db.order.count();
-    const pendingOrdersCount = await db.order.count({
-      where: { status: { in: ["PLACED", "CONFIRMED", "PACKED"] } },
-    });
-
-    // Today sales
-    const todayOrders = await db.order.findMany({
-      where: {
-        createdAt: { gte: today },
-        status: { not: "CANCELLED" },
-      },
-    });
-    const todaySales = todayOrders.reduce((acc, o) => acc + o.total, 0);
-
-    // Monthly sales
-    const monthlyOrders = await db.order.findMany({
-      where: {
-        createdAt: { gte: startOfMonth },
-        status: { not: "CANCELLED" },
-      },
-    });
-    const monthlySales = monthlyOrders.reduce((acc, o) => acc + o.total, 0);
-
-    // Enquiries stats
-    const totalEnquiries = await db.bulkEnquiry.count();
-    const pendingEnquiries = await db.bulkEnquiry.count({
-      where: { status: { in: ["new", "contacted"] } },
-    });
-
-    // Low stock alert list
-    const lowStockProducts = (await db.product.findMany({
-      where: { isActive: true },
-      include: { brand: true },
-    })).filter(product=>product.stock<=product.lowStockAlert).slice(0,5);
-
-    // Top selling products
-    const topProducts = await db.product.findMany({
-      where: { isActive: true },
-      orderBy: { soldCount: "desc" },
-      take: 5,
-      include: { brand: true },
-    });
-
-    // Activity feed (Recent Orders)
-    const recentActivity = await db.order.findMany({
-      include: { customer: true },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    });
-
-    // Generate simple SVG-friendly sales history for charts (last 7 days)
-    const chartData = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(today.getDate() - i);
-      d.setHours(0, 0, 0, 0);
-      const nextD = new Date(d);
-      nextD.setDate(d.getDate() + 1);
-
-      const dayOrders = await db.order.findMany({
+    // Run all dashboard reads in parallel (1 network wave instead of 19 sequential round-trips)
+    const [
+      totalOrdersCount,
+      pendingOrdersCount,
+      recentNonCancelledOrders,
+      totalEnquiries,
+      pendingEnquiries,
+      activeProductsForLowStock,
+      topProducts,
+      recentActivity,
+      totalServices,
+      pendingServices,
+    ] = await Promise.all([
+      db.order.count(),
+      db.order.count({
+        where: { status: { in: ["PLACED", "CONFIRMED", "PACKED"] } },
+      }),
+      db.order.findMany({
         where: {
-          createdAt: { gte: d, lt: nextD },
+          createdAt: { gte: ordersSince },
           status: { not: "CANCELLED" },
         },
-      });
+        select: { createdAt: true, total: true },
+      }),
+      db.bulkEnquiry.count(),
+      db.bulkEnquiry.count({
+        where: { status: { in: ["new", "contacted"] } },
+      }),
+      db.product.findMany({
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          stock: true,
+          lowStockAlert: true,
+          brand: { select: { name: true } },
+        },
+      }),
+      db.product.findMany({
+        where: { isActive: true },
+        orderBy: { soldCount: "desc" },
+        take: 5,
+        include: { brand: true },
+      }),
+      db.order.findMany({
+        include: { customer: true },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+      }),
+      db.serviceRequest.count(),
+      db.serviceRequest.count({
+        where: { status: { in: ["new", "contacted", "scheduled"] } },
+      }),
+    ]);
 
-      const daySalesTotal = dayOrders.reduce((acc, o) => acc + o.total, 0);
-      chartData.push({
+    let todaySales = 0;
+    let todayOrdersCount = 0;
+    let monthlySales = 0;
+    let monthlyOrdersCount = 0;
+
+    // Pre-build 7-day buckets in JS instead of running 7 sequential DB queries
+    const chartBuckets: { key: string; label: string; sales: number; orders: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      chartBuckets.push({
+        key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
         label: d.toLocaleDateString("en-US", { weekday: "short" }),
-        sales: daySalesTotal,
-        orders: dayOrders.length,
+        sales: 0,
+        orders: 0,
       });
     }
+    const bucketMap = new Map(chartBuckets.map((b) => [b.key, b]));
 
-    // Service requests stats
-    const totalServices = await db.serviceRequest.count();
-    const pendingServices = await db.serviceRequest.count({
-      where: { status: { in: ["new", "contacted", "scheduled"] } },
-    });
+    for (const o of recentNonCancelledOrders) {
+      const dt = new Date(o.createdAt);
+      if (dt >= today) {
+        todaySales += o.total;
+        todayOrdersCount += 1;
+      }
+      if (dt >= startOfMonth) {
+        monthlySales += o.total;
+        monthlyOrdersCount += 1;
+      }
+      const key = `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`;
+      const bucket = bucketMap.get(key);
+      if (bucket) {
+        bucket.sales += o.total;
+        bucket.orders += 1;
+      }
+    }
+
+    const lowStockProducts = activeProductsForLowStock
+      .filter((product) => product.stock <= product.lowStockAlert)
+      .slice(0, 5);
+
+    const chartData = chartBuckets.map(({ label, sales, orders }) => ({ label, sales, orders }));
 
     return {
       todaySales,
-      todayOrders: todayOrders.length,
+      todayOrders: todayOrdersCount,
       monthlySales,
-      monthlyOrders: monthlyOrders.length,
+      monthlyOrders: monthlyOrdersCount,
       totalOrdersCount,
       pendingOrdersCount,
       totalEnquiries,

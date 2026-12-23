@@ -52,11 +52,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   };
 
+  const isLogin = pathname === "/admin/login";
+  const hasAdmin = Boolean(admin);
+
+  // Fetch admin session once (avoids 2 extra server action round-trips on every tab click)
   useEffect(() => {
-    if (pathname === "/admin/login") return;
-    getAdminSession().then(session=>{if(!session)router.replace("/admin/login");else setAdmin(session);});
+    if (isLogin || hasAdmin) return;
+    getAdminSession().then((session) => {
+      if (!session) router.replace("/admin/login");
+      else setAdmin(session);
+    });
+  }, [isLogin, hasAdmin, router]);
+
+  // Refresh open order badge on initial load and when visiting Orders
+  const shouldRefreshBadge = !isLogin && (pathname === "/admin/orders" || !hasAdmin);
+  useEffect(() => {
+    if (!shouldRefreshBadge) return;
     getOpenOrderCount().then(setOpenOrders);
-  }, [pathname,router]);
+  }, [shouldRefreshBadge, pathname]);
 
   const initials = (admin?.name ?? "Admin")
     .split(" ")
