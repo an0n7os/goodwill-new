@@ -95,7 +95,7 @@ export default function EnquiriesPipelineClient({ enquiries }: EnquiriesPipeline
       </div>
 
       {/* Kanban Board Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 xl:gap-4 items-start overflow-x-auto pb-4">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-2.5 xl:gap-3.5 items-start pb-4">
       {stages.map((stage) => {
         // Filter enquiries in this stage
         const stageEnquiries = enquiries.filter((e) => e.status === stage.key);
@@ -103,7 +103,7 @@ export default function EnquiriesPipelineClient({ enquiries }: EnquiriesPipeline
         return (
           <div
             key={stage.key}
-            className="flex flex-col gap-4 bg-slate-100/60 p-3.5 rounded-2xl border border-slate-200/50 min-w-[240px] lg:min-w-0 flex-shrink-0"
+            className="flex flex-col gap-4 bg-slate-100/60 p-3 rounded-2xl border border-slate-200/50 min-w-0"
           >
             {/* Stage Header */}
             <div className="flex justify-between items-center pb-2 border-b border-slate-200">
