@@ -2,7 +2,7 @@
 
 import ProductMediaEditor from "./ProductMediaEditor";
 import type { getAdminProductsList, getCategories, getBrands } from "@/lib/actions";
-import React, { useState, useTransition, useDeferredValue } from "react";
+import React, { useState, useTransition, useDeferredValue, useEffect } from "react";
 import { updateStockInline, updatePriceInline, createProductAdmin, updateProductAdmin } from "@/lib/actions";
 import { setProductFlags, deleteProductAdmin } from "@/lib/adminActions";
 import { toast } from "@/components/admin/Toaster";
@@ -64,6 +64,16 @@ export default function ProductsManagementClient({
   const [formImageFile, setFormImageFile] = useState<File | null>(null);
   const [formImagePreview, setFormImagePreview] = useState<string>("");
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  // Lock background page scroll while modal is open
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isModalOpen]);
 
   const clearSelectedPhoto = () => {
     if (formImagePreview) URL.revokeObjectURL(formImagePreview);
@@ -730,8 +740,8 @@ export default function ProductsManagementClient({
 
       {/* --- ADD / EDIT PRODUCT MODAL --- */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 animate-fade-in relative flex flex-col gap-6">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-2xl w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 md:p-8 animate-fade-in relative flex flex-col gap-6">
             
             {/* Modal Header */}
             <div className="flex justify-between items-center pb-4 border-b border-slate-100">
