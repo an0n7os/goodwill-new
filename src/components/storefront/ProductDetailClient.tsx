@@ -787,7 +787,7 @@ Link: ${pageUrl}`;
 
       {/* Reviews Slide-Over Drawer */}
       {isReviewsDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-[90] flex justify-end">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-ink/50 backdrop-blur-xs transition-opacity animate-fade-in"
@@ -822,12 +822,21 @@ Link: ${pageUrl}`;
 
       {/* Lightbox Modal for Photo Inspection */}
       {isLightboxOpen && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product image preview"
+          onClick={() => setIsLightboxOpen(false)}
+          className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+        >
           <button
             type="button"
-            onClick={() => setIsLightboxOpen(false)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsLightboxOpen(false);
+            }}
             aria-label="Close image preview"
-            className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -835,7 +844,8 @@ Link: ${pageUrl}`;
           <img
             src={currentImageUrl}
             alt={product.name}
-            className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[82vh] object-contain rounded-2xl shadow-2xl"
           />
         </div>
       )}
