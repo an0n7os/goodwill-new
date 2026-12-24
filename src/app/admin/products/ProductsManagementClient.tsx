@@ -372,11 +372,10 @@ export default function ProductsManagementClient({
               clearSelectedPhoto();
             }
           }
-          setEditProductId(newId);
           setOriginalStock(res.product.stock);
-          setModalMode("edit");
         }
         toast.success(wasAdd ? "Product added." : "Product updated.");
+        setIsModalOpen(false);
         router.refresh();
       } else {
         toast.error(res.error || "Failed to save product.");
