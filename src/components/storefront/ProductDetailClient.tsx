@@ -85,6 +85,24 @@ export default function ProductDetailClient({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isReviewsDrawerOpen, setIsReviewsDrawerOpen] = useState(false);
 
+  // Lock background page scroll while image lightbox or reviews drawer is open
+  useEffect(() => {
+    if (!isLightboxOpen && !isReviewsDrawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsLightboxOpen(false);
+        setIsReviewsDrawerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isLightboxOpen, isReviewsDrawerOpen]);
+
   // Get current active variant details
   const activeVariant = useMemo(() => {
     if (!selectedVariantId || !product.variants) return null;
@@ -827,7 +845,7 @@ Link: ${pageUrl}`;
           aria-modal="true"
           aria-label="Product image preview"
           onClick={() => setIsLightboxOpen(false)}
-          className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 overscroll-contain touch-none"
         >
           <button
             type="button"
@@ -836,7 +854,7 @@ Link: ${pageUrl}`;
               setIsLightboxOpen(false);
             }}
             aria-label="Close image preview"
-            className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="fixed top-4 right-4 sm:top-6 sm:right-6 z-10 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={20} />
           </button>
