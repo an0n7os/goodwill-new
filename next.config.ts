@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.GOODWILL_BUILD_DIR || '.next',
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    agentUpgrade: 'security',
   },
   webpack: (config, { isServer }) => {
     if (isServer && process.env.OPENNEXT_INNER_BUILD === "1") {
