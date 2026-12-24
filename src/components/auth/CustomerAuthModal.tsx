@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDialog } from "@/lib/useDialog";
 import { X, ArrowRight, Eye, EyeOff, KeyRound, User, Mail } from "lucide-react";
 import { useCustomerAuthStore } from "@/store/customerAuth";
@@ -34,7 +35,17 @@ export default function CustomerAuthModal({ isOpen, onClose }: CustomerAuthModal
     if (isOpen) getAuthProviders().then((p) => setGoogleEnabled(p.google));
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  // Lock background page scroll while auth modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === "undefined") return null;
 
   const switchMode = (next: "signin" | "register") => {
     setMode(next);
@@ -117,9 +128,9 @@ export default function CustomerAuthModal({ isOpen, onClose }: CustomerAuthModal
   const inputClass =
     "w-full h-12 pl-11 pr-4 rounded-full border border-ink/10 bg-paper/60 text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-gold/15 focus:border-gold/60 focus:bg-white transition-all";
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm animate-fade-in overscroll-contain"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -127,7 +138,7 @@ export default function CustomerAuthModal({ isOpen, onClose }: CustomerAuthModal
     >
       <div
         ref={dialogRef}
-        className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-[2rem] shadow-2xl"
+        className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-white rounded-[2rem] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header band */}
@@ -310,7 +321,8 @@ export default function CustomerAuthModal({ isOpen, onClose }: CustomerAuthModal
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
