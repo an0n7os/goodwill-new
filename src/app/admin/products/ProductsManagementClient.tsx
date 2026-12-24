@@ -66,16 +66,22 @@ export default function ProductsManagementClient({
   const [formBrandId, setFormBrandId] = useState("");
   const [formPhotos, setFormPhotos] = useState<{ file: File; preview: string }[]>([]);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
-  // Lock background page scroll while modal is open
+  // Lock background page scroll while any modal is open
   useEffect(() => {
-    if (!isModalOpen) return;
+    if (!isModalOpen && !deleteTarget) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && deleteTarget && !isPending) setDeleteTarget(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isModalOpen]);
+  }, [isModalOpen, deleteTarget, isPending]);
 
   const clearSelectedPhoto = () => {
     setFormPhotos((prev) => {
@@ -188,11 +194,17 @@ export default function ProductsManagementClient({
   };
 
   const handleDelete = (prod: { id: string; name: string }) => {
-    if (!window.confirm(`Delete "${prod.name}"? Products on past orders are hidden instead.`)) return;
-    setLoadingRowId(prod.id);
+    setDeleteTarget(prod);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setLoadingRowId(target.id);
     startTransition(async () => {
-      const res = await deleteProductAdmin(prod.id);
+      const res = await deleteProductAdmin(target.id);
       setLoadingRowId(null);
+      setDeleteTarget(null);
       if (!res.success) toast.error(res.error);
       else {
         toast.success(res.archived ? "Product is on past orders, so it was hidden instead." : "Product deleted.");
@@ -1032,6 +1044,62 @@ export default function ProductsManagementClient({
               </div>
             </form>
             {modalMode === "edit" && products.find(p=>p.id===editProductId) && <div className="mt-6 border-t pt-6"><ProductMediaEditor key={editProductId} product={products.find(p=>p.id===editProductId)!}/></div>}
+          </div>
+        </div>
+      )}
+
+      {/* --- DELETE CONFIRMATION MODAL --- */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-product-title"
+          onClick={() => !isPending && setDeleteTarget(null)}
+          className="fixed inset-0 z-[70] bg-slate-950/45 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl border border-ink/10 max-w-sm w-full p-6 flex flex-col gap-4 animate-fade-in"
+          >
+            <div className="flex items-start gap-3.5">
+              <span className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 size={18} />
+              </span>
+              <div className="min-w-0">
+                <h2 id="delete-product-title" className="text-base font-semibold text-ink">
+                  Delete this product?
+                </h2>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Are you sure you want to delete <span className="font-semibold text-ink">&ldquo;{deleteTarget.name}&rdquo;</span>? Products used on past orders will be hidden instead.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-ink/[0.06]">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => setDeleteTarget(null)}
+                className="adm-btn-ghost px-4 py-2 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={confirmDelete}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {isPending ? (
+                  <>
+                    <Loader size={13} className="animate-spin" />
+                    <span>Deleting…</span>
+                  </>
+                ) : (
+                  <span>Yes, Delete</span>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
