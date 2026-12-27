@@ -38,8 +38,8 @@ export default function CheckoutPage() {
   const [deliveryType, setDeliveryType] = useState("delivery"); // delivery | pickup
   const [paymentChoice, setPaymentChoice] = useState<"upi" | "card" | "cod">("cod");
   const paymentMethod = paymentChoice === "cod" ? "cod" : "razorpay";
-  const [onlineEnabled,setOnlineEnabled]=useState(false);
-  useEffect(()=>{getPaymentConfig().then(c=>setOnlineEnabled(c.enabled)).catch(()=>{});},[]);
+  const [onlineEnabled, setOnlineEnabled] = useState<boolean | null>(null);
+  useEffect(()=>{getPaymentConfig().then(c=>setOnlineEnabled(c.enabled)).catch(()=>setOnlineEnabled(false));},[]);
   const [errorMsg, setErrorMsg] = useState("");
   const [rules,setRules]=useState<DeliveryRule[]|null>(null);
   const [deliveryError,setDeliveryError]=useState(false);
@@ -462,96 +462,104 @@ export default function CheckoutPage() {
               {checkedCart.error&&<p role="alert" className="text-sm text-red-600">{checkedCart.error} <Link href="/cart" className="underline">Edit cart</Link></p>}
               {deliveryType === 'delivery' && <p role="status" className="text-sm text-slate-500">{deliveryError?'Delivery settings could not load. Refresh or choose pickup.':!rules?'Loading delivery settings…':quote?`${quote.zoneName}: ${quote.estimate}. Delivery Rs ${quote.charge}.`:'Enter a serviceable pincode to calculate delivery.'}</p>}
               <div className="flex flex-col gap-3">
-                {onlineEnabled && (
-                  <>
-                    {/* 1. UPI Option */}
-                    <label
-                      className={`relative flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
-                        paymentChoice === "upi"
-                          ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs"
-                          : "border-ink/10 bg-white hover:border-ink/25"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="payment-choice"
-                        value="upi"
-                        checked={paymentChoice === "upi"}
-                        onChange={() => setPaymentChoice("upi")}
-                        className="sr-only"
-                      />
-                      <span
-                        className={`w-4 h-4 rounded-full flex-shrink-0 transition-all ${
-                          paymentChoice === "upi"
-                            ? "border-[5px] border-ink bg-white"
-                            : "border-2 border-slate-300 bg-white"
-                        }`}
-                      />
-                      <span className="w-12 h-9 rounded-lg bg-white border border-ink/10 flex items-center justify-center flex-shrink-0 shadow-2xs" aria-hidden="true">
-                        <svg viewBox="0 0 48 24" className="w-9 h-5">
-                          <path d="M18 4L10 20h4.5L22.5 4H18z" fill="#097939" />
-                          <path d="M12.5 4L4.5 20H9L17 4h-4.5z" fill="#ED752E" />
-                          <text x="23" y="16" fontSize="9.5" fontWeight="800" fill="#0b0f19" fontFamily="system-ui, sans-serif">UPI</text>
-                        </svg>
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-ink">UPI</span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-semibold">
-                            <ShieldCheck size={11} />
-                            Instant · Razorpay
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Google Pay, PhonePe, Paytm &amp; any UPI app.
-                        </p>
-                      </div>
-                    </label>
+                {/* 1. UPI Option */}
+                <label
+                  className={`relative flex items-center gap-3.5 p-4 rounded-2xl border transition-all ${
+                    !onlineEnabled
+                      ? "border-ink/10 bg-slate-50/70 opacity-65 cursor-not-allowed"
+                      : paymentChoice === "upi"
+                      ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs cursor-pointer"
+                      : "border-ink/10 bg-white hover:border-ink/25 cursor-pointer"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment-choice"
+                    value="upi"
+                    disabled={!onlineEnabled}
+                    checked={Boolean(onlineEnabled) && paymentChoice === "upi"}
+                    onChange={() => setPaymentChoice("upi")}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`w-4 h-4 rounded-full flex-shrink-0 transition-all ${
+                      onlineEnabled && paymentChoice === "upi"
+                        ? "border-[5px] border-ink bg-white"
+                        : "border-2 border-slate-300 bg-white"
+                    }`}
+                  />
+                  <span className="w-12 h-9 rounded-lg bg-white border border-ink/10 flex items-center justify-center flex-shrink-0 shadow-2xs" aria-hidden="true">
+                    <svg viewBox="0 0 48 24" className="w-9 h-5">
+                      <path d="M18 4L10 20h4.5L22.5 4H18z" fill="#097939" />
+                      <path d="M12.5 4L4.5 20H9L17 4h-4.5z" fill="#ED752E" />
+                      <text x="23" y="16" fontSize="9.5" fontWeight="800" fill="#0b0f19" fontFamily="system-ui, sans-serif">UPI</text>
+                    </svg>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-ink">UPI</span>
+                      {onlineEnabled ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-semibold">
+                          <ShieldCheck size={11} />
+                          Instant · Razorpay
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-semibold">
+                          {onlineEnabled === null ? "Checking…" : "Unavailable"}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Google Pay, PhonePe, Paytm &amp; any UPI app.
+                    </p>
+                  </div>
+                </label>
 
-                    {/* 2. Debit / Credit Card Option */}
-                    <label
-                      className={`relative flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
-                        paymentChoice === "card"
-                          ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs"
-                          : "border-ink/10 bg-white hover:border-ink/25"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="payment-choice"
-                        value="card"
-                        checked={paymentChoice === "card"}
-                        onChange={() => setPaymentChoice("card")}
-                        className="sr-only"
-                      />
-                      <span
-                        className={`w-4 h-4 rounded-full flex-shrink-0 transition-all ${
-                          paymentChoice === "card"
-                            ? "border-[5px] border-ink bg-white"
-                            : "border-2 border-slate-300 bg-white"
-                        }`}
-                      />
-                      <span className="w-12 h-9 rounded-lg bg-ink border border-ink flex items-center justify-center flex-shrink-0 shadow-2xs" aria-hidden="true">
-                        <svg viewBox="0 0 40 24" className="w-8 h-5">
-                          <rect x="2" y="3" width="36" height="18" rx="3" fill="#0b0f19" stroke="#e6c77a" strokeWidth="1.2" />
-                          <rect x="2" y="7" width="36" height="3.5" fill="#c9a24a" opacity="0.85" />
-                          <rect x="6" y="14" width="8" height="3" rx="0.8" fill="#e6c77a" />
-                          <circle cx="30" cy="15.5" r="2.2" fill="#eb001b" opacity="0.9" />
-                          <circle cx="33" cy="15.5" r="2.2" fill="#f79e1b" opacity="0.9" />
-                        </svg>
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-ink">Debit / Credit Card</span>
-                          <span className="text-[10px] font-medium text-slate-500">Visa · Mastercard · RuPay</span>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Pay securely by bank card via Razorpay.
-                        </p>
-                      </div>
-                    </label>
-                  </>
-                )}
+                {/* 2. Debit / Credit Card Option */}
+                <label
+                  className={`relative flex items-center gap-3.5 p-4 rounded-2xl border transition-all ${
+                    !onlineEnabled
+                      ? "border-ink/10 bg-slate-50/70 opacity-65 cursor-not-allowed"
+                      : paymentChoice === "card"
+                      ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs cursor-pointer"
+                      : "border-ink/10 bg-white hover:border-ink/25 cursor-pointer"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment-choice"
+                    value="card"
+                    disabled={!onlineEnabled}
+                    checked={Boolean(onlineEnabled) && paymentChoice === "card"}
+                    onChange={() => setPaymentChoice("card")}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`w-4 h-4 rounded-full flex-shrink-0 transition-all ${
+                      onlineEnabled && paymentChoice === "card"
+                        ? "border-[5px] border-ink bg-white"
+                        : "border-2 border-slate-300 bg-white"
+                    }`}
+                  />
+                  <span className="w-12 h-9 rounded-lg bg-ink border border-ink flex items-center justify-center flex-shrink-0 shadow-2xs" aria-hidden="true">
+                    <svg viewBox="0 0 40 24" className="w-8 h-5">
+                      <rect x="2" y="3" width="36" height="18" rx="3" fill="#0b0f19" stroke="#e6c77a" strokeWidth="1.2" />
+                      <rect x="2" y="7" width="36" height="3.5" fill="#c9a24a" opacity="0.85" />
+                      <rect x="6" y="14" width="8" height="3" rx="0.8" fill="#e6c77a" />
+                      <circle cx="30" cy="15.5" r="2.2" fill="#eb001b" opacity="0.9" />
+                      <circle cx="33" cy="15.5" r="2.2" fill="#f79e1b" opacity="0.9" />
+                    </svg>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-ink">Debit / Credit Card</span>
+                      <span className="text-[10px] font-medium text-slate-500">Visa · Mastercard · RuPay</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Pay securely by bank card via Razorpay.
+                    </p>
+                  </div>
+                </label>
 
                 {/* 3. Cash on Delivery / Pay at Showroom */}
                 <label
