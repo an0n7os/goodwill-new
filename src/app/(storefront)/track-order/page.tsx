@@ -70,29 +70,57 @@ function TrackOrderPageInner() {
     }
   });
 
+  const [activePhone, setActivePhone] = useState(() => {
+    if (urlPhone) return urlPhone;
+    if (typeof window === "undefined") return "";
+    try {
+      return sessionStorage.getItem("goodwill_track_phone") || "";
+    } catch {
+      return "";
+    }
+  });
+
+  const lookupOrder = useCallback(async (num: string, ph: string) => {
+    const cleanNum = num.trim().toUpperCase();
+    const cleanPh = ph.trim();
+    if (!cleanNum || !cleanPh) return;
+    setActivePhone(cleanPh);
+    try { sessionStorage.setItem("goodwill_track_phone", cleanPh); } catch {}
+    const result = await getTrackedOrder(cleanNum, cleanPh);
+    setOrder(result);
+    setErrorMsg(result ? "" : "No order found with this order number and phone number.");
+    setSearched(true);
+    // Keep customer phone out of the browser URL bar / history
+    if (typeof window !== "undefined") {
+      const nextUrl = `/track-order?orderNumber=${encodeURIComponent(cleanNum)}${justPlaced ? "&placed=1" : ""}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [justPlaced]);
+
   const handleTrackRecent = (num: string, ph: string) => {
     setOrderNumber(num);
     setPhone(ph);
-    router.push(`/track-order?orderNumber=${encodeURIComponent(num.trim().toUpperCase())}&phone=${encodeURIComponent(ph.trim())}`);
+    startTransition(() => lookupOrder(num, ph));
   };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!orderNumber || !phone) return;
-    router.push(`/track-order?orderNumber=${encodeURIComponent(orderNumber.trim().toUpperCase())}&phone=${encodeURIComponent(phone.trim())}`);
+    startTransition(() => lookupOrder(orderNumber, phone));
   };
 
   const load = useCallback(async () => {
-    const result = await getTrackedOrder(urlOrderNumber, urlPhone);
-    setOrder(result);
-    setErrorMsg(result ? "" : "No order found with this order number and phone number.");
-    setSearched(true);
-  }, [urlOrderNumber, urlPhone]);
+    await lookupOrder(urlOrderNumber || orderNumber, activePhone || urlPhone || phone);
+  }, [lookupOrder, urlOrderNumber, orderNumber, activePhone, urlPhone, phone]);
 
   useEffect(() => {
-    if (!urlOrderNumber || !urlPhone) return;
-    startTransition(load);
-  }, [urlOrderNumber, urlPhone, load]);
+    if (!urlOrderNumber) return;
+    const ph = urlPhone || activePhone;
+    if (!ph) return;
+    startTransition(() => lookupOrder(urlOrderNumber, ph));
+    // Run once when arriving on the page with an orderNumber
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlOrderNumber]);
 
   // Keep an open order fresh while the page stays open
   const closed = order ? isClosed(order.status) : true;
@@ -107,7 +135,7 @@ function TrackOrderPageInner() {
   const handleCancel = () => {
     if (!order) return;
     startTransition(async () => {
-      const res = await cancelMyOrder(order.orderNumber, urlPhone, cancelReason);
+      const res = await cancelMyOrder(order.orderNumber, activePhone || urlPhone || phone, cancelReason);
       if (!res.success) {
         setActionMsg(res.error);
         return;
@@ -121,7 +149,7 @@ function TrackOrderPageInner() {
   const handleReorder = () => {
     if (!order) return;
     startTransition(async () => {
-      const lines = await getReorderLines(order.orderNumber, urlPhone);
+      const lines = await getReorderLines(order.orderNumber, activePhone || urlPhone || phone);
       if (lines.length === 0) {
         setActionMsg("These items are currently unavailable. Please WhatsApp us for a quote.");
         return;
@@ -371,7 +399,7 @@ function TrackOrderPageInner() {
                   >
                     <MessageCircle size={14} /> Help on WhatsApp
                   </a>
-                  {order.paymentMethod==='razorpay'&&order.paymentStatus==='pending'&&order.status!=='CANCELLED'&&<RetryPayment number={order.orderNumber} phone={urlPhone}/>}
+                  {order.paymentMethod==='razorpay'&&order.paymentStatus==='pending'&&order.status!=='CANCELLED'&&<RetryPayment number={order.orderNumber} phone={activePhone || urlPhone || phone}/>}
                   {order.status === "DELIVERED" && (
                     <button onClick={handleReorder} disabled={isPending} className="h-10 px-4 rounded-full bg-ink text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60">
                       <RotateCcw size={14} /> Buy again

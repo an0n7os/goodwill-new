@@ -160,8 +160,9 @@ export default function CheckoutPage() {
           });
           if (aborted.success && aborted.paid) {
             sessionStorage.removeItem("goodwill-checkout-attempt");
+            try { sessionStorage.setItem("goodwill_track_phone", cleanPhone); } catch {}
             clearCart();
-            router.push(`/track-order?orderNumber=${payment.orderNumber}&phone=${cleanPhone}&placed=1`);
+            router.push(`/track-order?orderNumber=${encodeURIComponent(payment.orderNumber)}&placed=1`);
             return;
           }
           // Generate a fresh requestKey so the customer can cleanly retry
@@ -178,8 +179,9 @@ export default function CheckoutPage() {
             ...existing.filter((o: { orderNumber?: string }) => o.orderNumber !== payment.orderNumber)
           ].slice(0, 5);
           localStorage.setItem("goodwill_recent_orders", JSON.stringify(updated));
+          sessionStorage.setItem("goodwill_track_phone", cleanPhone);
         } catch {}
-        router.push(`/track-order?orderNumber=${payment.orderNumber}&phone=${cleanPhone}&placed=1`);
+        router.push(`/track-order?orderNumber=${encodeURIComponent(payment.orderNumber)}&placed=1`);
         return;
       }
       const res=await createOrder(payload);
@@ -194,10 +196,11 @@ export default function CheckoutPage() {
             ...existing.filter((o: { orderNumber?: string }) => o.orderNumber !== res.orderNumber)
           ].slice(0, 5);
           localStorage.setItem("goodwill_recent_orders", JSON.stringify(updated));
+          sessionStorage.setItem("goodwill_track_phone", cleanPhone);
         } catch {}
         clearCart();
-        // Redirect to success / tracking page
-        router.push(`/track-order?orderNumber=${res.orderNumber}&phone=${phone.replace(/\D/g, "").slice(-10)}&placed=1`);
+        // Redirect to success / tracking page without exposing phone in URL
+        router.push(`/track-order?orderNumber=${encodeURIComponent(res.orderNumber)}&placed=1`);
       } else {
         setErrorMsg(res.error || "Failed to place order.");
       }
