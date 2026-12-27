@@ -211,7 +211,7 @@ export default function CheckoutPage() {
       <PageHeader
         eyebrow="Secure checkout"
         title="Checkout"
-        description="Prices include GST. Pay cash on delivery or at the showroom."
+        description="Prices include GST. Pay securely online with Razorpay, or cash on delivery / showroom."
         breadcrumbs={[{ href: "/", label: "Home" }, { href: "/cart", label: "Cart" }, { label: "Checkout" }]}
       />
 
@@ -460,21 +460,88 @@ export default function CheckoutPage() {
               {checkedCart.key!==cartKey&&<p role="status" className="text-sm text-slate-500">Checking current prices and stock…</p>}
               {checkedCart.error&&<p role="alert" className="text-sm text-red-600">{checkedCart.error} <Link href="/cart" className="underline">Edit cart</Link></p>}
               {deliveryType === 'delivery' && <p role="status" className="text-sm text-slate-500">{deliveryError?'Delivery settings could not load. Refresh or choose pickup.':!rules?'Loading delivery settings…':quote?`${quote.zoneName}: ${quote.estimate}. Delivery Rs ${quote.charge}.`:'Enter a serviceable pincode to calculate delivery.'}</p>}
-              {onlineEnabled&&<label className="flex gap-3 p-4 border border-ink/10 rounded-xl text-sm mb-3"><input type="radio" name="payment-choice" checked={paymentMethod==='razorpay'} onChange={()=>setPaymentMethod('razorpay')}/>Online payment (UPI, Cards, NetBanking)</label>}
-              {onlineEnabled&&<label className="flex gap-3 text-sm mb-3"><input type="radio" name="payment-choice" checked={paymentMethod==='cod'} onChange={()=>setPaymentMethod('cod')}/>Pay at delivery / showroom</label>}
+              <div className="flex flex-col gap-3">
+                {onlineEnabled && (
+                  <label
+                    className={`relative flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
+                      paymentMethod === "razorpay"
+                        ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs"
+                        : "border-ink/10 bg-white hover:border-ink/25"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment-choice"
+                      value="razorpay"
+                      checked={paymentMethod === "razorpay"}
+                      onChange={() => setPaymentMethod("razorpay")}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`mt-0.5 w-4 h-4 rounded-full flex-shrink-0 transition-all ${
+                        paymentMethod === "razorpay"
+                          ? "border-[5px] border-ink bg-white"
+                          : "border-2 border-slate-300 bg-white"
+                      }`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-ink">Pay Online</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-semibold">
+                          <ShieldCheck size={11} />
+                          Secured by Razorpay
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Instant order confirmation via Razorpay checkout.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                        {["UPI", "GPay / PhonePe", "Debit / Credit Card", "NetBanking", "Wallets"].map((method) => (
+                          <span
+                            key={method}
+                            className="px-2 py-0.5 rounded-md bg-white border border-ink/10 text-[10px] font-medium text-slate-600"
+                          >
+                            {method}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </label>
+                )}
 
-              <div className="p-4 rounded-2xl border border-ink bg-paper/60 ring-2 ring-gold/20 flex items-start gap-3">
-                <span className="mt-0.5 w-4 h-4 rounded-full border-[5px] border-ink bg-white flex-shrink-0" />
-                <div>
-                  <div className="text-sm font-semibold text-ink">
-                    {deliveryType === "pickup" ? "Pay at showroom" : "Cash on delivery"}
+                <label
+                  className={`relative flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
+                    paymentMethod === "cod"
+                      ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs"
+                      : "border-ink/10 bg-white hover:border-ink/25"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment-choice"
+                    value="cod"
+                    checked={paymentMethod === "cod"}
+                    onChange={() => setPaymentMethod("cod")}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`mt-0.5 w-4 h-4 rounded-full flex-shrink-0 transition-all ${
+                      paymentMethod === "cod"
+                        ? "border-[5px] border-ink bg-white"
+                        : "border-2 border-slate-300 bg-white"
+                    }`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-ink">
+                      {deliveryType === "pickup" ? "Pay at showroom" : "Cash on delivery"}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {deliveryType === "pickup"
+                        ? "Pay by cash or UPI when you collect your order."
+                        : "Pay by cash or UPI when your order is delivered."}
+                    </p>
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    {deliveryType === "pickup"
-                      ? "Pay by cash or UPI when you collect your order."
-                      : "Pay by cash or UPI when your order is delivered."}
-                  </div>
-                </div>
+                </label>
               </div>
             </div>
           </div>
