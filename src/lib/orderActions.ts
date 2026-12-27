@@ -137,6 +137,7 @@ export async function getAdminOrders() {
   try {
     await requireAdmin();
     return await db.order.findMany({
+      where: { NOT: { paymentMethod: "razorpay", paymentStatus: "pending", status: "PLACED" } },
       omit:{razorpaySignature:true},
       include: { customer: true, items: true, events: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
@@ -156,7 +157,12 @@ export async function adminUpdateOrder(orderId:string,input:OrderChange):Promise
 export async function getOpenOrderCount() {
   try {
     await requireAdmin();
-    return await db.order.count({ where: { status: { in: ["PLACED", "CONFIRMED", "PACKED"] } } });
+    return await db.order.count({
+      where: {
+        status: { in: ["PLACED", "CONFIRMED", "PACKED"] },
+        NOT: { paymentMethod: "razorpay", paymentStatus: "pending" },
+      },
+    });
   } catch {
     return 0;
   }

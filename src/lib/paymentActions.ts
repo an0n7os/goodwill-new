@@ -1,10 +1,11 @@
 'use server';
-import {auth} from './auth';import {headers} from 'next/headers';import {db} from './db';import {requireOwner} from './adminGuard';import {gatewayConfigured,initiatePayment,razorpayKeyId,verifyCheckout,assertPaymentAccess,requestGatewayRefund} from './business/payments';import {type OrderInput} from './business/orders';import {revalidatePath} from 'next/cache';import {businessMessage} from './business/errors';
+import {auth} from './auth';import {headers} from 'next/headers';import {db} from './db';import {requireOwner} from './adminGuard';import {abortUnpaidPayment,assertPaymentAccess,gatewayConfigured,initiatePayment,razorpayKeyId,requestGatewayRefund,verifyCheckout} from './business/payments';import {type OrderInput} from './business/orders';import {revalidatePath} from 'next/cache';import {businessMessage} from './business/errors';
 export async function getPaymentConfig(){
   const isLive = razorpayKeyId().startsWith('rzp_live_');
   return { enabled: gatewayConfigured(), mode: isLive ? ('live' as const) : ('test' as const) };
 }
 export async function startOnlinePayment(input:OrderInput){try{const session=await auth.api.getSession({headers:await headers()});const payment=await initiatePayment(input,session?.user.id);return {success:true as const,...payment};}catch(e){return {success:false as const,error:businessMessage(e)};}}
+export async function cancelUnpaidOnlinePayment(input:{orderId:string;access:string;reason?:string}){try{const result=await abortUnpaidPayment(input);revalidatePath('/','layout');return {success:true as const,...result};}catch(e){return {success:false as const,error:businessMessage(e)};}}
 export async function confirmOnlinePayment(input:Parameters<typeof verifyCheckout>[0]){try{const result=await verifyCheckout(input);revalidatePath('/','layout');return {success:true as const,...result};}catch(e){return {success:false as const,error:businessMessage(e)};}}
 export async function checkOnlinePayment(orderId:string,access:string){assertPaymentAccess(orderId,access);const order=await db.order.findUniqueOrThrow({where:{id:orderId},select:{orderNumber:true,paymentStatus:true,status:true}});return order;}
 export async function refundOnlinePayment(input:Parameters<typeof requestGatewayRefund>[0]){try{const result=await requestGatewayRefund(input,await requireOwner());revalidatePath('/','layout');return {success:true as const,status:result.status};}catch(e){return {success:false as const,error:businessMessage(e)};}}

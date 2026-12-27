@@ -75,4 +75,47 @@ export async function requestGatewayRefund(input:{orderId:string;returnEntryId?:
 }
 export async function reconcileRefund(id:string,provider:Gateway=gateway){const remote=await provider.getRefund(id);return transaction(async tx=>{const row=await tx.paymentRefund.findUnique({where:{providerRefundId:id}});if(!row)throw Error('Refund requires owner reconciliation.');const attempt=await tx.paymentAttempt.findUniqueOrThrow({where:{orderId:row.orderId}});if(remote.id!==id||remote.payment_id!==attempt.paymentId||remote.amount!==row.amount)throw Error('Refund does not match.');if(row.status==='processed')return;if(remote.status!=='processed'){const status=remote.status==='failed'?'failed':'pending';await tx.paymentRefund.update({where:{id:row.id},data:{status}});if(status==='failed')await audit(tx,gatewayActor(),'payment.refund.failed',row.orderId,{refundId:id,amount:row.amount/100});return;}
  await tx.paymentRefund.update({where:{id:row.id},data:{status:'processed'}});if(row.returnEntryId)await tx.returnEntry.update({where:{id:row.returnEntryId},data:{refundPaid:{increment:row.amount/100}}});const order=await tx.order.findUniqueOrThrow({where:{id:row.orderId}});const all=await tx.paymentRefund.aggregate({where:{orderId:order.id,status:'processed'},_sum:{amount:true}});const entries=await tx.returnEntry.findMany({where:{orderId:order.id}});const remaining=order.status==='CANCELLED'?money(order.total-(all._sum.amount??0)/100):money(entries.reduce((s,e)=>s+e.refundDue-e.refundPaid,0));await tx.order.update({where:{id:order.id},data:{paymentStatus:remaining>0?'refund_due':(all._sum.amount??0)>=attempt.amount?'refunded':'partially_refunded',version:{increment:1}}});await audit(tx,gatewayActor(),'payment.refund.processed',order.id,{refundId:id,amount:row.amount/100});});}
+export async function abortUnpaidPayment(
+  input: { orderId: string; access: string; reason?: string },
+  provider: Gateway = gateway
+): Promise<{ paid: boolean; cancelled: boolean; orderNumber: string }> {
+  assertPaymentAccess(input.orderId, input.access);
+  const order = await db.order.findUniqueOrThrow({ where: { id: input.orderId } });
+  if (order.paymentMethod !== 'razorpay') return { paid: false, cancelled: false, orderNumber: order.orderNumber };
+  if (['paid', 'refund_due', 'refunded', 'partially_refunded'].includes(order.paymentStatus)) {
+    return { paid: true, cancelled: false, orderNumber: order.orderNumber };
+  }
+  const attempt = await db.paymentAttempt.findUnique({ where: { orderId: order.id } });
+  if (attempt && /^order_/.test(attempt.providerOrderId) && gatewayConfigured()) {
+    try {
+      const payments = await provider.orderPayments(attempt.providerOrderId);
+      const captured = payments.find((p) => p.status === 'captured');
+      if (captured) {
+        const res = await reconcilePayment(captured.id, provider);
+        return { paid: res.paid, cancelled: false, orderNumber: order.orderNumber };
+      }
+    } catch {
+      // Do not cancel if provider could not be verified safely
+      return { paid: false, cancelled: false, orderNumber: order.orderNumber };
+    }
+  }
+  if (order.status === 'PLACED' && order.paymentStatus === 'pending') {
+    await changeOrderCore(
+      order.id,
+      {
+        status: 'CANCELLED',
+        expectedVersion: order.version,
+        note: input.reason || 'Payment was not completed at checkout.',
+      },
+      { id: 'system', name: 'Checkout payment guard', role: 'owner' }
+    );
+    await logPaymentIssue('payment.aborted', order.id, {
+      orderNumber: order.orderNumber,
+      reason: input.reason || 'Dismissed or failed',
+    });
+    return { paid: false, cancelled: true, orderNumber: order.orderNumber };
+  }
+  return { paid: false, cancelled: false, orderNumber: order.orderNumber };
+}
+
 export async function expireUnpaidPayments(provider:Gateway=gateway){if(!gatewayConfigured())return;const orders=await db.order.findMany({where:{paymentMethod:'razorpay',paymentStatus:'pending',status:'PLACED',createdAt:{lt:new Date(Date.now()-20*60000)}},take:25});for(const order of orders){const attempt=await db.paymentAttempt.findUnique({where:{orderId:order.id}});try{if(attempt&&/^order_/.test(attempt.providerOrderId)){const payments=await provider.orderPayments(attempt.providerOrderId);const captured=payments.find(p=>p.status==='captured');if(captured){await reconcilePayment(captured.id,provider);continue;}}await changeOrderCore(order.id,{status:'CANCELLED',expectedVersion:order.version,note:'Payment was not confirmed within the reservation period.'},{id:'system',name:'Payment reservation timer',role:'owner'});}catch{/* Keep stock reserved until the provider can be checked safely. */}}}

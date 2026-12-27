@@ -9,7 +9,7 @@ import Footer from "@/components/layout/Footer";
 import PageHeader from "@/components/layout/PageHeader";
 import { useCartStore } from "@/store/cart";
 import { useCustomerAuthStore } from "@/store/customerAuth";
-import {getPaymentConfig,startOnlinePayment} from "@/lib/paymentActions";
+import {getPaymentConfig,startOnlinePayment,cancelUnpaidOnlinePayment} from "@/lib/paymentActions";
 import {openGateway} from "@/lib/checkoutGateway";
 import { createOrder } from "@/lib/actions";
 import {getDeliveryRules,getCheckoutItems} from "@/lib/businessActions";
@@ -149,9 +149,29 @@ export default function CheckoutPage() {
       if(paymentMethod==='razorpay'){
         const payment=await startOnlinePayment(payload);
         if(!payment.success)throw Error(payment.error);
+        const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+        const gw = await openGateway(payment,{name,email,contact:phone});
+        if (!gw.paid) {
+          // Verify with Razorpay before releasing the temporary reservation — never cancel a captured payment!
+          const aborted = await cancelUnpaidOnlinePayment({
+            orderId: payment.orderId,
+            access: payment.access,
+            reason: "Payment was cancelled, blocked, or failed at checkout.",
+          });
+          if (aborted.success && aborted.paid) {
+            sessionStorage.removeItem("goodwill-checkout-attempt");
+            clearCart();
+            router.push(`/track-order?orderNumber=${payment.orderNumber}&phone=${cleanPhone}&placed=1`);
+            return;
+          }
+          // Generate a fresh requestKey so the customer can cleanly retry
+          sessionStorage.removeItem("goodwill-checkout-attempt");
+          setErrorMsg("Payment was not completed. Your order was not placed — please try again.");
+          return;
+        }
+        sessionStorage.removeItem("goodwill-checkout-attempt");
         clearCart();
         try {
-          const cleanPhone = phone.replace(/\D/g, "").slice(-10);
           const existing = JSON.parse(localStorage.getItem("goodwill_recent_orders") || "[]");
           const updated = [
             { orderNumber: payment.orderNumber, phone: cleanPhone, total, date: new Date().toISOString() },
@@ -159,7 +179,7 @@ export default function CheckoutPage() {
           ].slice(0, 5);
           localStorage.setItem("goodwill_recent_orders", JSON.stringify(updated));
         } catch {}
-        try{await openGateway(payment,{name,email,contact:phone});}finally{router.push(`/track-order?orderNumber=${payment.orderNumber}&phone=${phone.replace(/\D/g, "").slice(-10)}`);}
+        router.push(`/track-order?orderNumber=${payment.orderNumber}&phone=${cleanPhone}&placed=1`);
         return;
       }
       const res=await createOrder(payload);

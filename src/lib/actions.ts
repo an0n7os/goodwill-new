@@ -185,6 +185,7 @@ export async function getAdminStats() {
     const ordersSince = sevenDaysAgo < startOfMonth ? sevenDaysAgo : startOfMonth;
 
     // Run all dashboard reads in parallel (1 network wave instead of 19 sequential round-trips)
+    const placedFilter = { NOT: { paymentMethod: "razorpay", paymentStatus: "pending" } };
     const [
       totalOrdersCount,
       pendingOrdersCount,
@@ -197,14 +198,15 @@ export async function getAdminStats() {
       totalServices,
       pendingServices,
     ] = await Promise.all([
-      db.order.count(),
+      db.order.count({ where: placedFilter }),
       db.order.count({
-        where: { status: { in: ["PLACED", "CONFIRMED", "PACKED"] } },
+        where: { status: { in: ["PLACED", "CONFIRMED", "PACKED"] }, ...placedFilter },
       }),
       db.order.findMany({
         where: {
           createdAt: { gte: ordersSince },
           status: { not: "CANCELLED" },
+          ...placedFilter,
         },
         select: { createdAt: true, total: true },
       }),
@@ -230,6 +232,7 @@ export async function getAdminStats() {
         include: { brand: true },
       }),
       db.order.findMany({
+        where: placedFilter,
         include: { customer: true },
         orderBy: { createdAt: "desc" },
         take: 5,
