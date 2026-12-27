@@ -688,10 +688,12 @@ export default function CheckoutPage() {
                     <span>-₹{formatINR(discount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span>GST (included)</span>
-                  <span>₹{formatINR(gstAmount)}</span>
-                </div>
+                {gstAmount > 0 && (
+                  <div className="flex justify-between">
+                    <span>GST (included)</span>
+                    <span>₹{formatINR(gstAmount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span>Delivery Fee</span>
                   <span className="text-slate-800">
