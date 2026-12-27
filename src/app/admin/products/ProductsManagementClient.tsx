@@ -613,24 +613,42 @@ export default function ProductsManagementClient({
                       {/* Price (Editable) */}
                       <td className="py-4 px-4">
                         {editingPriceId === prod.id ? (
-                          <div className="flex items-center gap-1.5 max-w-[120px]">
+                          <div className="flex items-center gap-1.5">
                             <span className="text-slate-400">₹</span>
                             <input
                               type="number"
+                              min="0"
+                              step="0.01"
+                              autoFocus
+                              onFocus={(e) => e.currentTarget.select()}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleSavePrice(prod.id, null, editingPriceVal);
+                                } else if (e.key === "Escape") {
+                                  setEditingPriceId(null);
+                                }
+                              }}
                               value={editingPriceVal}
                               onChange={(e) => setEditingPriceVal(Number(e.target.value))}
-                              className="w-16 px-1.5 py-1 border border-slate-300 rounded focus:outline-none text-xs font-bold"
+                              className="w-20 px-2 py-1 border border-gold/60 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold/25 text-xs font-bold [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
                             <button
+                              type="button"
+                              title="Save price"
+                              aria-label="Save price"
                               onClick={() => handleSavePrice(prod.id, null, editingPriceVal)}
                               disabled={isPending}
-                              className="text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                              className="p-1 rounded text-emerald-600 hover:bg-emerald-50 cursor-pointer"
                             >
                               <Save size={14} />
                             </button>
                             <button
+                              type="button"
+                              title="Cancel"
+                              aria-label="Cancel price edit"
                               onClick={() => setEditingPriceId(null)}
-                              className="text-red-500 hover:text-red-600 cursor-pointer"
+                              className="p-1 rounded text-red-500 hover:bg-red-50 cursor-pointer"
                             >
                               <X size={14} />
                             </button>
@@ -652,24 +670,41 @@ export default function ProductsManagementClient({
                       {/* Stock (Editable) */}
                       <td className="py-4 px-4">
                         {editingStockId === prod.id ? (
-                          <div className="flex items-center gap-1.5 max-w-[120px]">
+                          <div className="flex items-center gap-1.5">
                             <input
                               type="number"
+                              min="0"
                               step="0.001"
+                              autoFocus
+                              onFocus={(e) => e.currentTarget.select()}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleSaveStock(prod.id, null, editingStockVal);
+                                } else if (e.key === "Escape") {
+                                  setEditingStockId(null);
+                                }
+                              }}
                               value={editingStockVal}
                               onChange={(e) => setEditingStockVal(Number(e.target.value))}
-                              className="w-16 px-1.5 py-1 border border-slate-300 rounded focus:outline-none text-xs font-bold"
+                              className="w-20 px-2 py-1 border border-gold/60 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold/25 text-xs font-bold [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
                             <button
+                              type="button"
+                              title="Save stock"
+                              aria-label="Save stock"
                               onClick={() => handleSaveStock(prod.id, null, editingStockVal)}
                               disabled={isPending}
-                              className="text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                              className="p-1 rounded text-emerald-600 hover:bg-emerald-50 cursor-pointer"
                             >
                               <Save size={14} />
                             </button>
                             <button
+                              type="button"
+                              title="Cancel"
+                              aria-label="Cancel stock edit"
                               onClick={() => setEditingStockId(null)}
-                              className="text-red-500 hover:text-red-600 cursor-pointer"
+                              className="p-1 rounded text-red-500 hover:bg-red-50 cursor-pointer"
                             >
                               <X size={14} />
                             </button>
