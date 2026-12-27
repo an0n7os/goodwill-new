@@ -36,10 +36,19 @@ export default function CheckoutPage() {
   const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
   const [deliveryType, setDeliveryType] = useState("delivery"); // delivery | pickup
-  const [paymentChoice, setPaymentChoice] = useState<"upi" | "card" | "cod">("cod");
-  const paymentMethod = paymentChoice === "cod" ? "cod" : "razorpay";
+  const [paymentChoice, setPaymentChoice] = useState<"upi" | "card" | "cod">("upi");
   const [onlineEnabled, setOnlineEnabled] = useState<boolean | null>(null);
-  useEffect(()=>{getPaymentConfig().then(c=>setOnlineEnabled(c.enabled)).catch(()=>setOnlineEnabled(false));},[]);
+  useEffect(() => {
+    getPaymentConfig()
+      .then((c) => {
+        setOnlineEnabled(c.enabled);
+        if (!c.enabled) setPaymentChoice("cod");
+      })
+      .catch(() => {
+        setOnlineEnabled(false);
+        setPaymentChoice("cod");
+      });
+  }, []);
   const [errorMsg, setErrorMsg] = useState("");
   const [rules,setRules]=useState<DeliveryRule[]|null>(null);
   const [deliveryError,setDeliveryError]=useState(false);
@@ -61,6 +70,9 @@ export default function CheckoutPage() {
   // Calculations (display only — the server recomputes the real total from DB prices)
   const displayedSubtotal=items.reduce((sum,item)=>sum+item.price*item.quantity,0);
   const quote=rules?deliveryQuote(rules,pincode.trim(),displayedSubtotal,coupon?.type==="free_delivery"):null;
+  const codAvailable = deliveryType === "pickup" || Boolean(quote);
+  const effectivePaymentChoice = paymentChoice === "cod" && !codAvailable && onlineEnabled ? "upi" : paymentChoice;
+  const paymentMethod = effectivePaymentChoice === "cod" ? "cod" : "razorpay";
   const { subtotal, deliveryCharge, discount, gstAmount, total } = useMemo(
     () => computeTotals({ lines: items, coupon, deliveryType, deliveryPolicy:quote?{charge:quote.baseCharge,freeAbove:quote.freeAbove}: {charge:0,freeAbove:null} }),
     [items, coupon, deliveryType, quote]
@@ -467,7 +479,7 @@ export default function CheckoutPage() {
                   className={`relative flex items-center gap-3.5 p-4 rounded-2xl border transition-all ${
                     !onlineEnabled
                       ? "border-ink/10 bg-slate-50/70 opacity-65 cursor-not-allowed"
-                      : paymentChoice === "upi"
+                      : effectivePaymentChoice === "upi"
                       ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs cursor-pointer"
                       : "border-ink/10 bg-white hover:border-ink/25 cursor-pointer"
                   }`}
@@ -477,13 +489,13 @@ export default function CheckoutPage() {
                     name="payment-choice"
                     value="upi"
                     disabled={!onlineEnabled}
-                    checked={Boolean(onlineEnabled) && paymentChoice === "upi"}
+                    checked={Boolean(onlineEnabled) && effectivePaymentChoice === "upi"}
                     onChange={() => setPaymentChoice("upi")}
                     className="sr-only"
                   />
                   <span
                     className={`w-4 h-4 rounded-full flex-shrink-0 transition-all ${
-                      onlineEnabled && paymentChoice === "upi"
+                      onlineEnabled && effectivePaymentChoice === "upi"
                         ? "border-[5px] border-ink bg-white"
                         : "border-2 border-slate-300 bg-white"
                     }`}
@@ -520,7 +532,7 @@ export default function CheckoutPage() {
                   className={`relative flex items-center gap-3.5 p-4 rounded-2xl border transition-all ${
                     !onlineEnabled
                       ? "border-ink/10 bg-slate-50/70 opacity-65 cursor-not-allowed"
-                      : paymentChoice === "card"
+                      : effectivePaymentChoice === "card"
                       ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs cursor-pointer"
                       : "border-ink/10 bg-white hover:border-ink/25 cursor-pointer"
                   }`}
@@ -530,13 +542,13 @@ export default function CheckoutPage() {
                     name="payment-choice"
                     value="card"
                     disabled={!onlineEnabled}
-                    checked={Boolean(onlineEnabled) && paymentChoice === "card"}
+                    checked={Boolean(onlineEnabled) && effectivePaymentChoice === "card"}
                     onChange={() => setPaymentChoice("card")}
                     className="sr-only"
                   />
                   <span
                     className={`w-4 h-4 rounded-full flex-shrink-0 transition-all ${
-                      onlineEnabled && paymentChoice === "card"
+                      onlineEnabled && effectivePaymentChoice === "card"
                         ? "border-[5px] border-ink bg-white"
                         : "border-2 border-slate-300 bg-white"
                     }`}
@@ -553,7 +565,13 @@ export default function CheckoutPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-ink">Debit / Credit Card</span>
-                      <span className="text-[10px] font-medium text-slate-500">Visa · Mastercard · RuPay</span>
+                      {onlineEnabled ? (
+                        <span className="text-[10px] font-medium text-slate-500">Visa · Mastercard · RuPay</span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-semibold">
+                          {onlineEnabled === null ? "Checking…" : "Unavailable"}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
                       Pay securely by bank card via Razorpay.
@@ -561,25 +579,28 @@ export default function CheckoutPage() {
                   </div>
                 </label>
 
-                {/* 3. Cash on Delivery / Pay at Showroom */}
+                {/* 3. Cash on Delivery (enabled by serviceable pincode or store pickup) */}
                 <label
-                  className={`relative flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
-                    paymentChoice === "cod"
-                      ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs"
-                      : "border-ink/10 bg-white hover:border-ink/25"
+                  className={`relative flex items-center gap-3.5 p-4 rounded-2xl border transition-all ${
+                    !codAvailable
+                      ? "border-ink/10 bg-slate-50/70 opacity-65 cursor-not-allowed"
+                      : effectivePaymentChoice === "cod"
+                      ? "border-ink bg-paper/70 ring-2 ring-gold/25 shadow-2xs cursor-pointer"
+                      : "border-ink/10 bg-white hover:border-ink/25 cursor-pointer"
                   }`}
                 >
                   <input
                     type="radio"
                     name="payment-choice"
                     value="cod"
-                    checked={paymentChoice === "cod"}
+                    disabled={!codAvailable}
+                    checked={codAvailable && effectivePaymentChoice === "cod"}
                     onChange={() => setPaymentChoice("cod")}
                     className="sr-only"
                   />
                   <span
                     className={`w-4 h-4 rounded-full flex-shrink-0 transition-all ${
-                      paymentChoice === "cod"
+                      codAvailable && effectivePaymentChoice === "cod"
                         ? "border-[5px] border-ink bg-white"
                         : "border-2 border-slate-300 bg-white"
                     }`}
@@ -592,13 +613,22 @@ export default function CheckoutPage() {
                     </svg>
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-ink">
-                      {deliveryType === "pickup" ? "Pay at showroom" : "Cash on delivery"}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-ink">
+                        {deliveryType === "pickup" ? "Pay at showroom" : "Cash on delivery"}
+                      </span>
+                      {!codAvailable && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-semibold">
+                          {/^\d{6}$/.test(pincode.trim()) ? "Outside local area" : "Enter pincode"}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
                       {deliveryType === "pickup"
                         ? "Pay by cash or UPI when you collect your order."
-                        : "Pay by cash or UPI when your order is delivered."}
+                        : codAvailable
+                        ? `Available for pincode ${pincode.trim()} — pay on delivery.`
+                        : "Enabled for serviceable local delivery pincodes."}
                     </p>
                   </div>
                 </label>

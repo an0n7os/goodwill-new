@@ -1,10 +1,22 @@
-import {createHmac,createHash,timingSafeEqual,randomUUID} from 'node:crypto';import {db} from '../db';import {audit,money,positive,transaction,type Actor} from './shared';import {placeOrderCore,changeOrderCore,type OrderInput} from './orders';import {orderNotification} from './notifications';
+import {createHmac,createHash,timingSafeEqual,randomUUID} from 'node:crypto';import {getCloudflareContext} from '@opennextjs/cloudflare';import {db} from '../db';import {audit,money,positive,transaction,type Actor} from './shared';import {placeOrderCore,changeOrderCore,type OrderInput} from './orders';import {orderNotification} from './notifications';
+function readEnv(name:string):string|undefined{
+  if(process.env[name])return process.env[name];
+  try{
+    const ctx=getCloudflareContext();
+    return (ctx?.env as Record<string,string|undefined>|undefined)?.[name];
+  }catch{
+    return undefined;
+  }
+}
+export function razorpayKeyId(){return readEnv('RAZORPAY_KEY_ID')||'';}
+export function razorpayKeySecret(){return readEnv('RAZORPAY_KEY_SECRET')||'';}
+export function razorpayWebhookSecret(){return readEnv('RAZORPAY_WEBHOOK_SECRET')||'';}
 export type GatewayPayment={id:string;order_id:string;amount:number;currency:string;status:string};
 export type GatewayRefund={id:string;payment_id:string;amount:number;status:string};
 export interface Gateway {createOrder(amount:number,receipt:string):Promise<{id:string;amount:number;currency:string}>;payment(id:string):Promise<GatewayPayment>;orderPayments(id:string):Promise<GatewayPayment[]>;refund(paymentId:string,amount:number,key:string):Promise<GatewayRefund>;getRefund(id:string):Promise<GatewayRefund>}
 export function gatewayConfigured(){
-  const key = process.env.RAZORPAY_KEY_ID;
-  const secret = process.env.RAZORPAY_KEY_SECRET;
+  const key = razorpayKeyId();
+  const secret = razorpayKeySecret();
   return Boolean(
     key &&
     secret &&
@@ -15,7 +27,7 @@ function enabled(){
   if(!gatewayConfigured()) throw Error('Razorpay online payments require RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in environment variables.');
 }
 function gatewayActor(): Actor {
-  const isLive = Boolean(process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_'));
+  const isLive = razorpayKeyId().startsWith('rzp_live_');
   return { id: 'gateway', name: isLive ? 'Razorpay live gateway' : 'Razorpay test gateway', role: 'system' };
 }
 async function logPaymentIssue(action: string, entityId: string, details: object) {
@@ -31,7 +43,7 @@ async function logPaymentIssue(action: string, entityId: string, details: object
     })
     .catch(() => {});
 }
-async function api<T>(path:string,body?:object,headers?:Record<string,string>):Promise<T>{enabled();const response=await fetch('https://api.razorpay.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Basic '+Buffer.from(process.env.RAZORPAY_KEY_ID+':'+process.env.RAZORPAY_KEY_SECRET).toString('base64'),'Content-Type':'application/json',...headers},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Payment provider could not complete the request. Retry the same attempt or contact the shop.');return response.json();}
+async function api<T>(path:string,body?:object,headers?:Record<string,string>):Promise<T>{enabled();const response=await fetch('https://api.razorpay.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Basic '+Buffer.from(razorpayKeyId()+':'+razorpayKeySecret()).toString('base64'),'Content-Type':'application/json',...headers},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Payment provider could not complete the request. Retry the same attempt or contact the shop.');return response.json();}
 export const gateway:Gateway={createOrder:(amount,receipt)=>api('orders',{amount,currency:'INR',receipt}),payment:id=>api('payments/'+encodeURIComponent(id)),orderPayments:async id=>(await api<{items:GatewayPayment[]}>('orders/'+encodeURIComponent(id)+'/payments')).items,refund:(id,amount,key)=>api('payments/'+encodeURIComponent(id)+'/refund',{amount},{'X-Refund-Idempotency':key}),getRefund:id=>api('refunds/'+encodeURIComponent(id))};
 function equal(a:string,b:string){return /^[a-f0-9]{64}$/i.test(a)&&/^[a-f0-9]{64}$/i.test(b)&&timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));}
 export function validSignature(payload:string,signature:string,secret:string){return equal(signature,createHmac('sha256',secret).update(payload).digest('hex'));}
@@ -41,7 +53,7 @@ export async function initiatePayment(input:OrderInput,accountUserId?:string,pro
  const attempt=await transaction(async tx=>{const existing=await tx.paymentAttempt.findUnique({where:{orderId:order.id}});if(existing&&existing.status!=='init_failed')return existing;const data={providerOrderId:'initializing_'+randomUUID(),status:'initializing',amount:Math.round(order.total*100)};return existing?tx.paymentAttempt.update({where:{id:existing.id},data}):tx.paymentAttempt.create({data:{...data,orderId:order.id}});});
  if(attempt.status==='initializing'){const claim=await db.paymentAttempt.updateMany({where:{id:attempt.id,status:'initializing'},data:{status:'creating'}});if(!claim.count)throw Error('Payment is being prepared. Retry shortly.');try{const remote=await provider.createOrder(attempt.amount,order.id.slice(0,40));if(remote.amount!==attempt.amount||remote.currency!=='INR'||!/^order_[A-Za-z0-9]+$/.test(remote.id))throw Error('Payment provider returned mismatched order details.');await db.paymentAttempt.update({where:{id:attempt.id},data:{providerOrderId:remote.id,status:'created'}});await db.order.update({where:{id:order.id},data:{razorpayOrderId:remote.id}});attempt.providerOrderId=remote.id;attempt.status='created';}catch(e){await db.paymentAttempt.update({where:{id:attempt.id},data:{status:'init_failed'}});await logPaymentIssue('payment.init_failed',order.id,{orderNumber:order.orderNumber,error:e instanceof Error?e.message:'Init failed'});throw e;}}
  if(!['created','failed','authorized'].includes(attempt.status))throw Error('Payment is being prepared or already completed. Check your order before retrying.');
- return {orderId:order.id,orderNumber:order.orderNumber,providerOrderId:attempt.providerOrderId,amount:attempt.amount,keyId:process.env.RAZORPAY_KEY_ID!,access:paymentAccess(order.id)};
+ return {orderId:order.id,orderNumber:order.orderNumber,providerOrderId:attempt.providerOrderId,amount:attempt.amount,keyId:razorpayKeyId(),access:paymentAccess(order.id)};
 }
 export async function reconcilePayment(paymentId:string,provider:Gateway=gateway){
  if(!/^pay_[A-Za-z0-9]+$/.test(paymentId))throw Error('Invalid payment reference.');const payment=await provider.payment(paymentId);const attempt=await db.paymentAttempt.findUnique({where:{providerOrderId:payment.order_id}});if(!attempt||payment.id!==paymentId||payment.amount!==attempt.amount||payment.currency!=='INR')throw Error('Payment does not match the order amount and currency.');
@@ -49,8 +61,8 @@ export async function reconcilePayment(paymentId:string,provider:Gateway=gateway
  if(row.status==='captured'){if(row.paymentId!==payment.id)throw Error('Another captured payment needs owner reconciliation.');return {paid:true,orderNumber:order.orderNumber};}
  await tx.paymentAttempt.update({where:{id:row.id},data:{status:'captured',paymentId:payment.id}});const late=order.status==='CANCELLED';await tx.order.update({where:{id:order.id},data:{paymentStatus:late?'refund_due':'paid',razorpayPaymentId:payment.id,version:{increment:1}}});await tx.orderEvent.create({data:{orderId:order.id,status:order.status,note:late?'Payment arrived after cancellation. The shop will arrange a refund.':'Online payment confirmed by provider.',actor:'payment provider'}});await audit(tx,gatewayActor(),'payment.captured',order.id,{paymentId:payment.id,orderNumber:order.orderNumber,amount:payment.amount/100,late});return {paid:true,orderNumber:order.orderNumber};});
 }
-export async function verifyCheckout(input:{orderId:string;access:string;providerOrderId:string;paymentId:string;signature:string},provider:Gateway=gateway){enabled();assertPaymentAccess(input.orderId,input.access);const attempt=await db.paymentAttempt.findUniqueOrThrow({where:{orderId:input.orderId}});if(input.providerOrderId!==attempt.providerOrderId||!validSignature(attempt.providerOrderId+'|'+input.paymentId,input.signature,process.env.RAZORPAY_KEY_SECRET!)){await logPaymentIssue('payment.signature_invalid',input.orderId,{paymentId:input.paymentId});throw Error('Payment signature could not be verified.');}const result=await reconcilePayment(input.paymentId,provider);if(result.paid)await orderNotification(input.orderId,'PAYMENT_CONFIRMED').catch(()=>{});return result;}
-export async function handlePaymentWebhook(raw:string,signature:string,provider:Gateway=gateway){enabled();if(!validSignature(raw,signature,process.env.RAZORPAY_WEBHOOK_SECRET!)){await logPaymentIssue('payment.webhook_invalid_signature','webhook',{});throw Error('Invalid webhook signature.');}const hash=createHash('sha256').update(raw).digest('hex');if(await db.paymentEvent.findUnique({where:{id:hash}}))return;const event=JSON.parse(raw) as {event:string;payload?:{payment?:{entity?:{id?:string}};refund?:{entity?:{id?:string}}}};
+export async function verifyCheckout(input:{orderId:string;access:string;providerOrderId:string;paymentId:string;signature:string},provider:Gateway=gateway){enabled();assertPaymentAccess(input.orderId,input.access);const attempt=await db.paymentAttempt.findUniqueOrThrow({where:{orderId:input.orderId}});if(input.providerOrderId!==attempt.providerOrderId||!validSignature(attempt.providerOrderId+'|'+input.paymentId,input.signature,razorpayKeySecret())){await logPaymentIssue('payment.signature_invalid',input.orderId,{paymentId:input.paymentId});throw Error('Payment signature could not be verified.');}const result=await reconcilePayment(input.paymentId,provider);if(result.paid)await orderNotification(input.orderId,'PAYMENT_CONFIRMED').catch(()=>{});return result;}
+export async function handlePaymentWebhook(raw:string,signature:string,provider:Gateway=gateway){enabled();if(!validSignature(raw,signature,razorpayWebhookSecret())){await logPaymentIssue('payment.webhook_invalid_signature','webhook',{});throw Error('Invalid webhook signature.');}const hash=createHash('sha256').update(raw).digest('hex');if(await db.paymentEvent.findUnique({where:{id:hash}}))return;const event=JSON.parse(raw) as {event:string;payload?:{payment?:{entity?:{id?:string}};refund?:{entity?:{id?:string}}}};
  try{
  if(['payment.captured','payment.failed','order.paid'].includes(event.event)){const id=event.payload?.payment?.entity?.id;if(!id)throw Error('Missing payment reference.');await reconcilePayment(id,provider);}
  else if(['refund.processed','refund.failed'].includes(event.event)){const id=event.payload?.refund?.entity?.id;if(!id)throw Error('Missing refund reference.');await reconcileRefund(id,provider);}
