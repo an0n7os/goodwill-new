@@ -64,8 +64,10 @@ export default function ShowroomHotspots() {
       {/* Showroom Image */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/goodwill_hero_showroom_v2.png"
+        src="/goodwill_hero_showroom_v2.webp"
         alt="Goodwill Electrical World Showroom Display"
+        decoding="async"
+        fetchPriority="high"
         className="w-full h-full object-cover transition-transform duration-700 group-hover/container:scale-[1.02]"
       />
 

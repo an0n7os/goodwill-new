@@ -1,13 +1,20 @@
-// Resize & compress an uploaded image in the browser so it uploads fast
-// and stores cleanly in PostgreSQL on serverless hosts like Cloudflare Workers.
+// Resize & aggressively compress an uploaded image in the browser so uploads are fast,
+// lightweight (~30-140 KB WebP), and never cause lag or bloat PostgreSQL on Cloudflare Workers.
 export async function compressImageToDataUrl(
   file: File,
-  opts?: { maxSize?: number; fit?: "contain" | "cover"; ratio?: "square" | "landscape"; quality?: number }
+  opts?: {
+    maxSize?: number;
+    fit?: "contain" | "cover";
+    ratio?: "square" | "landscape";
+    quality?: number;
+    maxBytes?: number;
+  }
 ): Promise<string> {
-  const maxSize = opts?.maxSize ?? 1000;
+  const maxSize = opts?.maxSize ?? 900;
   const fit = opts?.fit ?? "contain";
   const ratio = opts?.ratio ?? "square";
-  const quality = opts?.quality ?? 0.82;
+  const startQuality = opts?.quality ?? 0.78;
+  const maxBytes = opts?.maxBytes ?? 180 * 1024; // Target <= 180 KB binary equivalent
 
   const bitmap = await createImageBitmap(file);
   try {
@@ -35,9 +42,20 @@ export async function compressImageToDataUrl(
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     }
 
-    const webp = canvas.toDataURL("image/webp", quality);
-    if (webp.startsWith("data:image/webp")) return webp;
-    return canvas.toDataURL("image/jpeg", quality);
+    const encode = (q: number) => {
+      const webp = canvas.toDataURL("image/webp", q);
+      if (webp.startsWith("data:image/webp")) return webp;
+      return canvas.toDataURL("image/jpeg", q);
+    };
+
+    const qualities = [startQuality, 0.66, 0.56, 0.46];
+    let best = encode(qualities[0]);
+    const approxBytes = (url: string) => Math.round((url.length * 3) / 4);
+
+    for (let i = 1; i < qualities.length && approxBytes(best) > maxBytes; i++) {
+      best = encode(qualities[i]);
+    }
+    return best;
   } finally {
     bitmap.close?.();
   }
